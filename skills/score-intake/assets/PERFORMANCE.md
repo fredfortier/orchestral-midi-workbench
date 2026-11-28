@@ -39,6 +39,10 @@ dynamic meaning from CC numbers or filename tokens.]
 
 ### Expression control specification
 
+[For each sung part, record independent initialized CC1 and CC11 plans, both
+exact-patch response proofs, native lane readback and representative phrase
+playback. Record missing required controls as a blocked dependency.]
+
 | Binding / exact NKI and articulation | Documented dynamics and expression controls, stock baselines and velocity role | Named sampled dynamics and evidenced bounds | Project entry values and role of each control | Track MIDI lane / control channel / receiver routing | INSTRUMENT.md evidence and execution status |
 | --- | --- | --- | --- | --- | --- |
 

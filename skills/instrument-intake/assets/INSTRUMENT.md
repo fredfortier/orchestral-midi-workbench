@@ -45,7 +45,8 @@ never imply one NKI always equals one articulation. Explicitly mark unknowns.
 
 [Required rows per covered scope: CC1, CC2, CC11, pitch bend and note velocity;
 add documented pedals, switches and other MIDI controls. Status is
-documented-supported, documented-unsupported, or unknown. Manual silence is
+documented-supported, documented-unsupported, observed-supported,
+observed-no-response in a stated test, or unknown. Manual silence alone is
 unknown. Group exact patches only with evidence of identical behavior. Record
 stock versus MIDI-learn assignments, dynamics versus attenuation, independent
 vibrato/attack roles and interactions. Distinguish dynamics and expression
@@ -60,6 +61,12 @@ return to documentation-only intake. Project channel routing and artistic anchor
 belong in PERFORMANCE.md.]
 
 ## Additional performance behavior
+
+[For a singing patch, explain the musical uses of CC1 dynamics and independent
+CC11 expression separately. Record whether both are established for this exact
+NKI and cite the manual or controlled response evidence. Document the other
+available voice controls and their musical roles. A missing or unresolved
+required controller keeps the patch inadmissible for singing realization.]
 
 [Document legato triggering/overlap, releases, sampled layers, range, keyswitch
 notes, microphones and text state not already covered by the control map. Cite

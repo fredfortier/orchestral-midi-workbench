@@ -22,9 +22,12 @@ sample rather than accent loudness. Do not switch receivers within a melisma by
 default: another receiver does not inherit the preceding legato/syllable state.
 
 For each receiver, follow [singing dynamics](../../bitwig-edit/references/dynamics-and-expression.md#singing-patches).
-Specify initialized vocal-intensity contours separately from supported expression
-gain. Reconcile the control law when switching builder/fixed-vowel patches;
-syllable correctness or preserved old curves alone does not complete the dynamics.
+Require exact-patch CC1 dynamics and independent CC11 expression before
+admission. Specify and encode separately authored initialized CC1 and CC11
+curves for the full sung part. Reconcile the control law when switching
+builder/fixed-vowel patches. Verify both native lanes, delivery through every
+receiver and audible response on representative entries, melismas and releases.
+Missing or unresolved controls keep the affected vocal scope incomplete.
 
 For supported stateful instruments, required selector/HLS/reset behavior must be
 documented and encoded with exact ordering, numeric control keys and units.

@@ -61,8 +61,9 @@ does not change a patch's identity when its relative path is unchanged.
    INSTRUMENT.md before handing it to the caller.
    Include explicit rows for CC1 (MW), CC2 (BC), CC11 (XP), pitch bend and velocity,
    plus every documented pedal, switch and other required MIDI control. Classify
-   each as documented-supported, documented-unsupported, or unknown; an absent
-   manual entry is unknown. Record exact patch scope, stock assignment, musical
+   each as documented-supported, documented-unsupported, observed-supported,
+   observed-no-response in a stated test, or unknown. Manual silence alone
+   leaves the assignment unknown. Record exact patch scope, stock assignment, musical
    effect, range/units, default/reset, conditions and manual revision/page/section.
    Record stock dynamics and expression baselines separately. Include documented
    load/reset values, neutral or unity level if specified, and the value or
@@ -102,6 +103,19 @@ does not change a patch's identity when its relative path is unchanged.
    columns, rather than downgrading the whole control to unknown. A genuinely
    unestablished exact-patch assignment remains unknown; do not infer CC11-only
    behavior from silence about CC1.
+   **Vocal admission requires both CC1 dynamics and independent CC11
+   expression on every exact singing patch.** Read the complete applicable
+   voice-instrument manual, including its controller, playing and patch-list
+   sections. Explain when to build or relax vocal intensity with CC1, when to
+   shape independent level and releases with CC11, and how velocity, legato,
+   vibrato, pitch, breath, syllable, pedal and other supported controls affect
+   the sound. Scope builder and fixed-vowel facts separately. For an unresolved
+   assignment, request an exact-patch response check through the owning
+   audition workflow. Compare one controller at a time with the other held and
+   the same phrase, receiver, route and gain. Distinguish timbre from pure gain.
+   Record method, result, limits and evidence in INSTRUMENT.md. A patch with
+   either required function missing or unresolved is inadmissible for singing
+   realization. Return the failed dependency for that patch.
 5. Record required processing eligibility separately from musical capability:
    library/relative patch paths, completed processing records and covered scope.
    Reuse successful path-based coverage.
