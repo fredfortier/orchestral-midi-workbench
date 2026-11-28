@@ -51,6 +51,14 @@ _signature(u, "EnumWindows", wt.BOOL, CALLBACK, wt.LPARAM)
 _signature(u, "EnumChildWindows", wt.BOOL, wt.HWND, CALLBACK, wt.LPARAM)
 _signature(u, "GetWindowTextW", ct.c_int, wt.HWND, wt.LPWSTR, ct.c_int)
 _signature(u, "GetClassNameW", ct.c_int, wt.HWND, wt.LPWSTR, ct.c_int)
+_signature(u, "GetClientRect", wt.BOOL, wt.HWND, ct.POINTER(wt.RECT))
+_signature(u, "ClientToScreen", wt.BOOL, wt.HWND, ct.POINTER(wt.POINT))
+_signature(u, "SetForegroundWindow", wt.BOOL, wt.HWND)
+_signature(u, "GetForegroundWindow", wt.HWND)
+_signature(u, "SetCursorPos", wt.BOOL, ct.c_int, ct.c_int)
+_signature(u, "WindowFromPoint", wt.HWND, wt.POINT)
+_signature(u, "GetAncestor", wt.HWND, wt.HWND, wt.UINT)
+_signature(u, "mouse_event", None, wt.DWORD, wt.DWORD, wt.DWORD, wt.DWORD, SIZE)
 for name in ("IsWindow", "IsWindowVisible", "IsWindowEnabled"):
     _signature(u, name, wt.BOOL, wt.HWND)
 _signature(k, "OpenProcess", wt.HANDLE, wt.DWORD, wt.BOOL, wt.DWORD)
@@ -124,6 +132,35 @@ def process_id(hwnd: int) -> int:
 def assert_owner(hwnd: int, pid: int) -> None:
     if process_id(hwnd) != pid:
         raise RuntimeError("Window ownership changed; refused native operation")
+
+
+def click_content_missing_browse(dialog: int, render: int, pid: int) -> None:
+    """Activate Browse for folder on the admitted Kontakt Content Missing layout."""
+    assert_owner(dialog, pid)
+    assert_owner(render, pid)
+    rect = wt.RECT()
+    if not u.GetClientRect(render, ct.byref(rect)):
+        raise RuntimeError("Cannot read owned Content Missing render geometry")
+    size = (rect.right, rect.bottom)
+    browse_points = {(600, 440): (225, 337), (750, 550): (281, 421)}
+    if size not in browse_points:
+        raise RuntimeError(f"Unadmitted Kontakt Content Missing geometry: {size}")
+    if u.GetAncestor(render, 2) != dialog:
+        raise RuntimeError("Content Missing render does not belong to the owned dialog")
+
+    # This Qt control requires pointer input. Fence the known client point to
+    # the exact foreground dialog and reject occlusion before clicking.
+    point = wt.POINT(*browse_points[size])
+    if not u.ClientToScreen(render, ct.byref(point)) or not u.SetForegroundWindow(dialog):
+        raise RuntimeError("Cannot activate owned Content Missing dialog")
+    if not u.SetCursorPos(point.x, point.y):
+        raise RuntimeError("Cannot position pointer on Content Missing dialog")
+    hit = u.WindowFromPoint(point)
+    if not hit or u.GetAncestor(hit, 2) != dialog or u.GetForegroundWindow() != dialog:
+        raise RuntimeError("Content Missing Browse button is obscured; no pointer input")
+    assert_owner(dialog, pid)
+    u.mouse_event(2, 0, 0, 0, 0)
+    u.mouse_event(4, 0, 0, 0, 0)
 
 
 def enumerate_windows(pid: int, parent: int | None = None) -> list[NativeWindow]:

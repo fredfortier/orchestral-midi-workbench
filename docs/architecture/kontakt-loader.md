@@ -45,6 +45,10 @@ batch-resave literal X: child -> exact folder readback -> owned process rewrites
   redirects, wildcards and empty inventories. Serialize transactions, retain
   one standalone PID and verify the actual selected folder before submission.
   Only the retained standalone process may be closed or terminated by cleanup.
+- Resolve a missing-content dialog in the owned process through its exact
+  library folder. Standalone resave verifies the foreground dialog and
+  pointer hit before activating Browse on a qualified dialog layout, then
+  confirms the folder selection in the owned native picker.
 - Completion requires the original `.nki`/`.nkm`/`.nkb` inventory rewritten,
   nonempty exclusively readable outputs, cleared owned dialogs and process exit
   0. Timeout, unresolved samples, partial writes or forced cleanup fail.

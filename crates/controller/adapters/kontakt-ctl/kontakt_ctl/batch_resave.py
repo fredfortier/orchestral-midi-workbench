@@ -178,8 +178,6 @@ def resolve_missing(
     config: BatchResaveConfig,
     process,
 ) -> None:
-    # Kontakt's missing-content dialog uses a custom button: image match only
-    # inside this PID-owned window. Never search other applications or fallback.
     children = [
         w
         for w in native.enumerate_windows(pid, dialog.hwnd)
@@ -187,21 +185,24 @@ def resolve_missing(
     ]
     if len(children) != 1:
         raise RuntimeError("Missing-content dialog has no unique owned render child")
-    render = native.as_proxy(children[0])
-    modal = native.as_proxy(dialog)
-    activate_window(modal)
-    modal.moveTo(100, 100)
-    time.sleep(0.2)
-    wait_for_window_render(render, config)
-    native.assert_owner(render._hWnd, pid)
-    click_target_image(
-        config.browse_for_folder_image,
-        render,
-        label="Browse for folder",
-        timeout_seconds=config.image_timeout_seconds,
-        grayscale=config.image_grayscale,
-        confidence=config.image_confidence,
-    )
+    if dialog.title == "Content Missing":
+        native.click_content_missing_browse(dialog.hwnd, children[0].hwnd, pid)
+    else:
+        render = native.as_proxy(children[0])
+        modal = native.as_proxy(dialog)
+        activate_window(modal)
+        modal.moveTo(100, 100)
+        time.sleep(0.2)
+        wait_for_window_render(render, config)
+        native.assert_owner(render._hWnd, pid)
+        click_target_image(
+            config.browse_for_folder_image,
+            render,
+            label="Browse for folder",
+            timeout_seconds=config.image_timeout_seconds,
+            grayscale=config.image_grayscale,
+            confidence=config.image_confidence,
+        )
     picker = native.wait_window(
         pid,
         ("Browse for Folder", config.select_target_folder_title),
@@ -244,7 +245,7 @@ def wait_for_completion(
                     "Missing samples remain after exact-library search; refused retry"
                 )
             missing_seen, missing_hwnd = True, missing[0].hwnd
-            log_event(log, "missing-content", target=str(target))
+            log_event(log, "missing-content", target=str(target), title=missing[0].title)
             resolve_missing(missing[0], process.pid, target, config, process)
             # Wait for this exact dialog to close; don't submit another search.
             search_deadline = min(
