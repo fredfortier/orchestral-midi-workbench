@@ -16,6 +16,7 @@ directly to its owning skill.
 | Propose or revise articulations for a score, part or selected clip | [Score realization](../score-realization/SKILL.md), starting with articulation research and mapping |
 | Compose a part against the arrangement or extend the piece | [Compose and revise](references/compose-and-revise.md) |
 | Hear a passage, compare candidates, or audition and apply a repair | [Audition in context](references/audition.md) |
+| Verify render delivery, make a waveform measurement, or diagnose a failed audio handoff | [Render and waveform verification](references/render-verification.md), within the [audition flow](references/audition.md) |
 | Analyze the current native performance | [Read back the arrangement](references/readback.md) |
 
 Start from the requested musical result and the intended saved project (or

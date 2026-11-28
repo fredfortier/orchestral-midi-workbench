@@ -18,7 +18,7 @@ Use the existing controller; do not scrape the mixer or create another bridge.
 | General mixing advice, no project requested | Explain the relevant technique in the routed reference; no host action |
 | Review only | Observe and render if authorized; report supported diagnoses without changing the mix |
 | Mix the current project | Resolve it through `controller info`; establish foreground, reference/delivery intent and preserved content; proceed below |
-| Need audio evidence | Invoke [bitwig-export-audio](../bitwig-export-audio/SKILL.md) with exact owners, range and analysis settings; return with completed receipts and verified audio |
+| Need audio evidence | Invoke [bitwig-export-audio](../bitwig-export-audio/SKILL.md) with exact owners, range and analysis settings, then apply the [audition flow](../bitwig-compose/references/audition.md) for the requested measurements and listening |
 | Missing/misconfigured receiver or wrong articulation | Record the acoustic finding; route exact setup to kontakt-setup or musical changes to bitwig-edit only within authorized scope; return after fresh observations |
 | Unsupported native field/processing operation | Report the specific gap; do not invent a value, substitute UI automation or silently omit a required result |
 | Uncertain mutation/export outcome | Query the original operation, independently reread/reconcile; never replay or Undo blindly |
@@ -49,8 +49,11 @@ Use the existing controller; do not scrape the mixer or create another bridge.
    Apply the routed reference's quantitative method: compare waveform/envelopes,
    spectra and
    relevant time-frequency views, target/comparison band levels and full-mix
-   loudness/headroom before and after. Retain settings and evidence; spectral
-   overlap by itself never triggers an automatic cut.
+   loudness/headroom before and after. Use the [waveform verification
+   procedure](../bitwig-compose/references/render-verification.md) for the
+   comparison windows, units and reproducible `uv run --with` dependencies.
+   Retain settings and evidence. Spectral overlap by itself never triggers an
+   automatic cut.
 4. Build a phrase-level priority map: foreground, counterline, harmonic/rhythmic
    support, bass foundation, intended blends and room. Inspect sources, dynamic
    control laws, existing microphone perspective and processing before treating
@@ -74,8 +77,10 @@ Use the existing controller; do not scrape the mixer or create another bridge.
 6. Independently reread the mixer and complete affected clips. Compare requested
    balance against actual readback and prove musical preservation. Render again
    after consequential changes. Compare at matched playback loudness, including
-   mono/quiet playback and representative sections. If listening is unavailable,
-   label the pass measurement-led and leave perceptual approval pending.
+   mono/quiet playback and representative sections. If audio delivery fails,
+   follow the [failed handoff branch](../bitwig-compose/references/render-verification.md#4-deliver-audio-and-report-the-result).
+   Report the measurements and leave listening incomplete if the supported
+   routes fail.
 7. Use [session actions](../bitwig-explore/references/session-actions.md#direct-actions) to save and verify persistence separately.
    Record project-specific decisions/evidence in the project's existing musical
    document, never here. Return actual changes, before/after measurements,

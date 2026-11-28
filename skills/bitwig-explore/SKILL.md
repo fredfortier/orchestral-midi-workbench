@@ -16,8 +16,9 @@ workflow, not separate categories of tasks.
 | Understand automation, its owners and coordinates | [Automation](references/automation-queries.md) |
 | Inspect an instrument, exposed controls or the exact plug-in UI | [Instrument inspection](references/device-parameters.md) |
 | Inspect performance landmarks | [Cue markers](references/cue-markers.md) |
-| Seek, audition, Save, history, arranger visibility or configured actions | [Session actions](references/session-actions.md) |
-| Render a passage or selected Arranger channels for listening | [Audio export contract](references/audio-export.md) |
+| Seek, play, stop, Save, history, arranger visibility or configured actions | [Session actions](references/session-actions.md) |
+| Render a passage or selected Arranger channels | [Audio export contract](references/audio-export.md) |
+| Hear a passage, compare renders, or verify an audible effect | [Audition in context](../bitwig-compose/references/audition.md) |
 | Project dialogs, focus or authorized legacy cleanup | [Computer recipes](references/keyboard-workflow.md) |
 
 Resolve names within actual native containment; retain returned `nativeId`

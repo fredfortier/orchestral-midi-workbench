@@ -62,7 +62,8 @@ and analysis. A proposal in conversation needs no output path.
   performed occurrence, the role of each affected line, the proposed musical
   action and what a listener should hear. Use composition and orchestration
   literature to test that reasoning where applicable. Carry the chosen criterion
-  into realization or audition when the request includes either stage.
+  into realization or [audition](../bitwig-compose/references/audition.md)
+  when the request includes either stage.
 - Research only questions that change phrasing, balance, articulation, tempo,
   agogics or climax hierarchy. Stop collecting when the decisions have sufficient
   support and remaining uncertainty is explicit.

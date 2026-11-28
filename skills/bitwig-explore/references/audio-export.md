@@ -59,3 +59,8 @@ channel-to-file mapping. Independently verify the WAV files, duration and
 expected signal, then return that evidence to the listening task. The
 [export owner](../../bitwig-export-audio/SKILL.md) gives the supported rates,
 sample formats, tap semantics and failure checks.
+
+When listening or acoustic verification is requested, pass the exact WAV,
+owner, range and receipt to [audition](../../bitwig-compose/references/audition.md).
+Finish the required audio delivery or measurement there and report that
+result separately from the export.

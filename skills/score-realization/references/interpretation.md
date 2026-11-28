@@ -82,8 +82,10 @@ that produce the effect and how to verify them.
 Keep attack weight, sustained timbre, dynamics, expression, vibrato, tuning
 and release distinct. Patch changes may change the dynamics control law.
 Select documented stock behavior that fits the rendition. Setup assigns and
-loads the exact patch with its stock settings. Establish acoustic behavior
-through audition or measurement.
+loads the exact patch with its stock settings. Apply the [audition
+procedure](../../bitwig-compose/references/audition.md) for acoustic
+verification. Measurements establish only the tested acoustic properties.
+Requested listening requires separate listening evidence.
 
 ## Check the performed mapping
 
@@ -104,8 +106,10 @@ channel and slot even where multiple slots share a patch. See
 Authored dynamic curves need explicit supported rendering rules. The converter
 does not invent smoothing, breaths, bowing or phrase contours. Store unsupported
 requirements and accepted losses in PERFORMANCE.md. A conversion pass establishes
-encoding, not musical taste. Requested audition comparisons use exploration;
-research of the global performance arc belongs to performance-cues.
+encoding, not musical taste. Requested [audition
+comparisons](../../bitwig-compose/references/audition.md) use exact owners
+resolved through exploration. Research of the global performance arc
+belongs to performance-cues.
 
 For revisions, compare the actual project with the last rendition before replacing
 anything. Preserve intentional native changes in pitch, timing, articulation,

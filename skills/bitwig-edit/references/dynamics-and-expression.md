@@ -116,7 +116,8 @@ independent native readback. Verify lane identity, channel, receiver routing,
 initial state, points and intended passage alignment. Compare CC1 and CC11 against
 the stated musical roles, including a span where they deliberately differ; fewer points or
 low numerical correlation alone do not establish good phrasing. Preserve notes,
-routing and unrequested curves. When audio/audition is requested, check combined
-level/timbre and starts within phrases; otherwise report stored-data verification
-separately from audible response. Do not compensate for a failed receiver route
-with copied controls or sender devices.
+routing and unrequested curves. When audio or audition is requested, use the
+[audition procedure](../../bitwig-compose/references/audition.md) to check
+combined level, timbre and starts within phrases. Report measured effects and
+listening separately from stored-data verification. Do not compensate for a
+failed receiver route with copied controls or sender devices.

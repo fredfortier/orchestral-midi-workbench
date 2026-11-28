@@ -110,8 +110,9 @@ does not change a patch's identity when its relative path is unchanged.
    shape independent level and releases with CC11, and how velocity, legato,
    vibrato, pitch, breath, syllable, pedal and other supported controls affect
    the sound. Scope builder and fixed-vowel facts separately. For an unresolved
-   assignment, request an exact-patch response check through the owning
-   audition workflow. Compare one controller at a time with the other held and
+   assignment, use the [audition workflow](../bitwig-compose/references/audition.md)
+   for the exact-patch response check when authorized. Compare one controller
+   at a time with the other held and
    the same phrase, receiver, route and gain. Distinguish timbre from pure gain.
    Record method, result, limits and evidence in INSTRUMENT.md. A patch with
    either required function missing or unresolved is inadmissible for singing

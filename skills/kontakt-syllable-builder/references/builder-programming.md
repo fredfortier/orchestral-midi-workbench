@@ -65,9 +65,11 @@ retain patch-specific row/column geometry only in case evidence.
    control; verify that exact editor is absent before moving to another receiver.
    Preserve the loaded instrument and its configuration. If Save is in scope,
    verify the project file write through the qualified native workflow. Keep the
-   active project open for readback. Audition/export representative
+   active project open for readback. Use the [audition
+   procedure](../../bitwig-compose/references/audition.md) for representative
    entries, a melisma, repetition and rest/restart before claiming synchronized
-   singing; check every occurrence structurally. Mid-phrase seeking/loops remain
+   singing. Check every occurrence structurally and report which were checked
+   acoustically. Mid-phrase seeking/loops remain
    unsupported until a verified chase strategy restores their required history.
 
 Return actual coverage, pronunciation losses, reset/readback/save/audio evidence
