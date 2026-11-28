@@ -267,11 +267,6 @@ async fn assign(
     state
         .operations
         .progress(&operation, "loading", Some(&format!("{operation}:load")))?;
-    *state
-        .unresolved_loader
-        .lock()
-        .map_err(|_| control::Error::unavailable("Loader state unavailable"))? =
-        Some(operation.clone());
     let loaded = load_owned_nki(&runtime, nki, &output, &operation, owner).await?;
     let current = native(
         state,
@@ -312,10 +307,6 @@ async fn assign(
     });
     crate::files::publish(&output.join("assignment.json"), &result)
         .map_err(|e| control::Error::unknown(e.to_string()))?;
-    *state
-        .unresolved_loader
-        .lock()
-        .map_err(|_| control::Error::unavailable("Loader state unavailable"))? = None;
     Ok(result)
 }
 
@@ -488,28 +479,6 @@ async fn load_owned_nki(
     .await
     .map_err(|e| control::Error::unknown(e.to_string()))?
     .map_err(control::Error::unknown)
-}
-
-// Admit the evidence-checked continuation before another NKI submission.
-// Fresh native owner/routing checks and the one-use claim still run in assignment.
-pub(crate) fn resumes_blocked_loader(request: &Request, blocked: &str) -> bool {
-    let Request::Assign {
-        resume_before_load: Some(receipt),
-        nki: Some(_),
-        ..
-    } = request
-    else {
-        return false;
-    };
-    let Ok(bytes) = crate::files::read_bounded(receipt) else {
-        return false;
-    };
-    let Ok(record) = serde_json::from_slice::<Value>(&bytes) else {
-        return false;
-    };
-    let prior = &record["result"];
-    prior["operationId"] == blocked
-        && resume_observation(receipt, &prior["native"]["observation"]).is_ok()
 }
 
 // Explicit continuation of a proven pre-submission failure. Loading, ownership

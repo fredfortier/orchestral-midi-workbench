@@ -28,7 +28,6 @@ pub const HOST_BUILD: &str = "6.1";
 pub struct Sessions {
     epoch: String,
     pub(crate) operations: Arc<crate::operations::Requests>,
-    pub(crate) unresolved_loader: Arc<Mutex<Option<String>>>,
     pub(crate) application_gate: Arc<tokio::sync::Mutex<()>>,
     adapters: Arc<Mutex<HashMap<String, Adapter>>>,
     command_sequence: Arc<AtomicU64>,
@@ -39,7 +38,6 @@ impl Default for Sessions {
         Self {
             operations: Arc::default(),
             application_gate: Arc::default(),
-            unresolved_loader: Arc::default(),
             epoch: format!(
                 "{}-{}",
                 std::process::id(),
@@ -483,20 +481,6 @@ pub async fn control(
         return dispatch(state, adapter, command).await;
     }
     let _guard = state.application_gate.lock().await;
-    if let Command::Instrument {
-        request: request @ crate::instrument::Request::Assign { nki: Some(_), .. },
-    } = &command
-        && let Some(operation) = state
-            .unresolved_loader
-            .lock()
-            .map_err(|_| ControlError::unavailable("Loader state unavailable"))?
-            .as_ref()
-        && !crate::instrument::resumes_blocked_loader(request, operation)
-    {
-        return Err(ControlError::unknown(format!(
-            "External load {operation} requires reconciliation before another NKI submission"
-        )));
-    }
     let adapter = Some(state.resolve_adapter(adapter.as_deref())?);
     if let Command::ReplaceClips { before, after } = &command {
         if before == after {

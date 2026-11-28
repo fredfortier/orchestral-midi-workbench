@@ -140,9 +140,9 @@ admitted document thread. Socket waits, blocking external work and live
 references stay out of that boundary. Timing-sensitive callbacks require
 explicit allocation, blocking, locking and logging budgets.
 
-Current Bitwig state supplies project authority. Request receipts correlate
-work and describe outcomes. A plug-in window, instrument or export receipt
-cannot suspend access to the document. Mutations check the relevant native
+The stateless controller invariant applies to every operation. Current Bitwig
+state and the owning external system supply resource authority. Request receipts
+correlate work and describe outcomes. Mutations check the relevant native
 owner, transport, save, render or Undo context at execution time. Scoped
 selection, launcher, cue, content and mixer revisions are derived from the facts
 in the observation. Reading an intervening scope does not change an identical
@@ -370,8 +370,9 @@ Operation status records the outcome for the original instrument request.
 Status does not compete with an active loader. A native editor-visibility
 operation invalidated by a document lifetime change retains a terminal unknown
 receipt. Later document requests resolve and inspect their own current Bitwig
-scope. The service requires reconciliation before another external NKI
-submission when the prior submission's outcome remains unknown.
+scope. An uncertain load leaves its affected receiver unresolved. Each fresh
+assignment qualifies its own native target and owned editor. Recovery of the
+affected receiver uses evidence for the original request and current receiver.
 Resume-before-load continues the same
 operation only after a retained receipt and fresh identity/membership/routing
 evidence prove no NKI
