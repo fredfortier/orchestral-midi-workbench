@@ -1,8 +1,16 @@
 # MusicXML and MIDI 2.0 converter
 
-`convert` validates MIDI 2.0 and converts between MusicXML/MXL and MIDI Clip Files.
+`convert` validates MIDI 2.0 and converts between MusicXML/MXL and MIDI Clip Files. It also compiles an Arranger capture to a self-contained Clip File.
 Run `cargo run --manifest-path crates/Cargo.toml -p musicxml-midi2-convert -- --help`
 from the repository root.
+
+## Compile an Arranger capture
+
+```sh
+convert capture.jsonl --to midi2 -o performance.midi2 --report assembly.json
+convert performance.midi2 --validate --report validation.json
+convert performance.midi2 --to mxl -o score.mxl --report notation.json
+```
 
 ## Prepare an orchestrated rendition
 

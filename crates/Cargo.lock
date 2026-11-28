@@ -1043,6 +1043,7 @@ dependencies = [
  "axum",
  "base64 0.22.1",
  "clap",
+ "futures-util",
  "musicxml-midi2-convert",
  "osc",
  "rand 0.9.5",

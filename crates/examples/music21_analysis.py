@@ -10,7 +10,7 @@ authority. --reference optionally imports an earlier/source score for comparison
 Pitch counts expand Chords; attacks merge ties. Roman labels describe sampled
 verticalities, not a human-approved harmonic reduction. No score is rewritten.
 
-Usage: uv run examples/music21_analysis.py score.mxl --capture interpreted.json
+Usage: uv run examples/music21_analysis.py score.mxl --capture interpreted.jsonl
        --output analysis.json [--reference source.mxl] [--check-offset 192]
 The dependency is pinned to the latest PyPI release verified on 2026-11-19:
 https://pypi.org/project/music21/10.5.2/
@@ -40,6 +40,8 @@ def note_segments(part):
         release = m21.common.opFrac(onset + obj.quarterLength)
         atoms = obj.notes if isinstance(obj, m21.chord.Chord) else [obj]
         for atom in atoms:
+            if not hasattr(atom, "pitch"):
+                continue
             yield (
                 onset,
                 release,
@@ -95,88 +97,51 @@ def summary(score):
     return rows
 
 
-def entities(entity):
-    yield entity
-    for child in entity["children"]:
-        yield from entities(child)
-
-
-def expected_capture(capture):
-    """Interpret declared reset routing; expand placements, bounded by clip ends."""
+def expected_capture(records):
+    """Read projected Arranger notes and the declared command keys."""
     expected, resets, clipped = defaultdict(list), 0, []
-    tracks = {
-        e["metadata"]["id"]: e
-        for e in entities(capture["entities"])
-        if e["kind"] in {"track", "group"}
-    }
-    for clip in capture["midi"]["clips"]:
-        if not clip["notes"]:
-            continue
-        track = tracks[clip["track"]]
-        name = track["metadata"]["name"]
-        reset_routes = set()
-        for slot in entities(track):
-            label = slot["metadata"].get("name", "")
-            match = re.match(r"\[lyrics[^\]]*\breset=(\d+)[^\]]*\]", label)
-            if not match:
-                continue
-            filters = [
-                d["metadata"]["channelFilter"]
-                for d in slot["children"]
-                if "channelFilter" in d["metadata"]
-            ]
-            channels = (
-                [
-                    i
-                    for i, enabled in enumerate(filters[0])
-                    if enabled and (i != 0 or not any(filters[0][1:]))
-                ]
-                if filters
-                else [slot["metadata"].get("channel", -1)]
-            )
-            reset_routes.update((c, int(match[1])) for c in channels)
-        elapsed, source = 0.0, clip["sourceStart"]
-        while elapsed < clip["duration"]:
-            boundary = (
-                clip["loopStart"] + clip["loopLength"]
-                if clip["loopEnabled"]
-                else clip["sourceEnd"]
-            )
-            length = min(boundary - source, clip["duration"] - elapsed)
-            if length <= 0:
-                raise ValueError("Nonpositive clip interval")
-            for selected in clip["notes"]:
-                n = selected["note"]
-                if n["muted"] or not source <= n["start"] < source + length:
+    header = next(records)
+    if header["type"] != "header" or header["version"] != 3:
+        raise ValueError("Expected a scoped Arranger capture")
+    ended = False
+    reset_routes = set()
+    name = None
+    for record in records:
+        if ended:
+            raise ValueError("Data after the capture receipt")
+        if record["type"] == "track":
+            name = record["name"]
+            reset_routes = set()
+            for slot in record["slots"]:
+                match = re.match(r"\[lyrics[^\]]*\breset=(\d+)[^\]]*\]", slot["name"])
+                if not match:
                     continue
-                if (n["channel"], n["key"]) in reset_routes:
-                    resets += 1
-                    continue
-                onset = clip["start"] + elapsed + n["start"] - source
-                end = min(n["start"] + n["duration"], source + length)
-                if end < n["start"] + n["duration"]:
-                    clipped.append(
-                        {
-                            "part": name,
-                            "pitch": n["key"],
-                            "onset": onset,
-                            "stored_duration": n["duration"],
-                            "placement_release": clip["start"] + elapsed + end - source,
-                        }
-                    )
-                expected[name].append(
-                    (onset, clip["start"] + elapsed + end - source, n["key"])
+                filters = slot.get("channelFilter")
+                channels = (
+                    [i for i, active in enumerate(filters)
+                     if active and (i != 0 or not any(filters[1:]))]
+                    if filters else [slot.get("channel", -1)]
                 )
-            elapsed += length
-            if not clip["loopEnabled"]:
-                break
-            source = clip["loopStart"]
+                reset_routes.update((channel, int(match[1])) for channel in channels)
+        elif record["type"] == "note" and not record.get("muted"):
+            onset, end, channel, pitch, *_ = record["data"]
+            if record.get("command") or (channel, pitch) in reset_routes:
+                resets += 1
+                continue
+            if record.get("clipped"):
+                clipped.append({"part": name, "pitch": pitch, "onset": onset,
+                                "placement_release": end})
+            expected[name].append((onset, end, pitch))
+        elif record["type"] == "end":
+            ended = all(record[key] == header[key] for key in ("document", "revision"))
+    if not ended:
+        raise ValueError("Missing matching capture receipt")
     return expected, resets, clipped
 
 
 def audit_capture(score, path):
-    capture = json.loads(path.read_text())
-    expected, resets, clipped = expected_capture(capture)
+    with path.open() as capture:
+        expected, resets, clipped = expected_capture(map(json.loads, capture))
     rows = []
     for part in score.parts:
         name = part.partName or part.id

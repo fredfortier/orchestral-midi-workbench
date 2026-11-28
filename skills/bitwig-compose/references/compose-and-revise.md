@@ -52,8 +52,8 @@ for it.
    A join point without Hold on its predecessor can create a ramp through
    preceding music. An existing nonconstant curve requires a separate
    preservation check before changing its last segment.
-4. Use `midi-bridge controller midi capture --path track.json --output timing.json`
-   on a track spanning both sides. Compare `globals` against the original
+4. Use `midi-bridge controller midi capture --track @track.json --output timing.jsonl`
+   on a track spanning both sides. Compare the `timing` records against the original
    meter and elapsed times up to the boundary, and check the new meter and
    seconds per beat after it. A quarter-note step to 50 BPM takes 1.2 seconds
    per beat. Independently reread the previous and appended clips. For saved

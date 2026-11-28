@@ -1,7 +1,7 @@
 # Cargo workspace
 
 - Use [Cargo.toml](Cargo.toml) and the affected package manifest for membership, edition, features and minimum Rust version. Check package overrides and inspect [Cargo.lock](Cargo.lock) when dependencies change.
-- Read the [converter contract](../docs/architecture/convert.md) or [controller contract](../docs/architecture/controller.md) before changing a musical model, protocol, or host operation. For work inside an adapter, use its own instructions and validation path.
+- Read the [converter contract](../docs/architecture/convert.md) or [controller contract](controller/ARCHITECTURE.md) before changing a musical model, protocol, or host operation. For work inside an adapter, use its own instructions and validation path.
 
 ## Rust rules
 

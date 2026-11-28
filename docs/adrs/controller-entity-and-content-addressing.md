@@ -29,5 +29,5 @@ Hierarchy and selection can be reconciled from one document-thread callback.
 The content commands use the existing native operations. Selected content
 requires native owner resolution. A shared source can have several placement
 candidates, and the controller exposes that distinction. See the
-[entity and CLI contract](../architecture/controller.md#entity-model)
+[entity and CLI contract](../../crates/controller/ARCHITECTURE.md#entity-model)
 for the external sources and command grammar.

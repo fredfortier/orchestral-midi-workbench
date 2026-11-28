@@ -111,13 +111,14 @@ CLI -> loopback HTTP -> Rust service <== native TCP ==> Bitwig Java extension
                         +-- qualified load --> Kontakt editor     Bitwig state
 ```
 
-- [`controller.rs`](../../crates/controller/src/controller.rs) defines admitted operations.
-  [`protocol.rs`](../../crates/controller/src/protocol.rs), [`frame.rs`](../../crates/controller/src/frame.rs) and
-  [`session.rs`](../../crates/controller/src/session.rs) own messages, framing and adapter epochs.
-- [`project_address.rs`](../../crates/controller/src/project_address.rs), [`editor.rs`](../../crates/controller/src/editor.rs)
-  and [`automation.rs`](../../crates/controller/src/automation.rs) own path, note and curve types.
-  [`export_midi.rs`](../../crates/controller/src/export_midi.rs) owns capture interpretation and assembly.
-- [`EditorSession`](../../crates/controller/adapters/bitwig-ctl/src/main/java/com/midiworkbench/notes/EditorSession.java)
+- [`controller.rs`](src/controller.rs) defines admitted operations.
+  [`protocol.rs`](src/protocol.rs), [`frame.rs`](src/frame.rs) and
+  [`session.rs`](src/session.rs) own messages, framing and adapter epochs.
+- [`project_address.rs`](src/project_address.rs), [`editor.rs`](src/editor.rs)
+  and [`automation.rs`](src/automation.rs) own path, note and curve types.
+  [`capture.rs`](src/capture.rs) owns export scope and transfer completion.
+  [Convert](../../docs/architecture/convert.md) owns portable encoding.
+- [`EditorSession`](adapters/bitwig-ctl/src/main/java/com/midiworkbench/notes/EditorSession.java)
   connects the extension. The harness packages separately armed disposable
   probes. Probe commands and the filesystem mailbox stay in the harness.
 
@@ -129,11 +130,11 @@ typed arguments without changing the adapter wire. One active submission can
 collect selected feedback addresses for a bounded window. UDP transmission
 establishes local submission, and feedback describes asynchronous peer state.
 Document effects still require native readback. Window or modal effects need
-a corresponding observation. See [OSC transport](../../crates/osc/README.md).
+a corresponding observation. See [OSC transport](../osc/README.md).
 
 ## Native host execution
 
-The [Bitwig Java adapter](../../crates/controller/adapters/bitwig-ctl/README.md) keeps published SDK
+The [Bitwig Java adapter](adapters/bitwig-ctl/README.md) keeps published SDK
 calls and private document mappings distinct. Qualify each operation against
 its host build, owning thread and object lifetime. Host objects stay on the
 admitted document thread. Socket waits, blocking external work and live
@@ -260,11 +261,10 @@ beats. Launcher automation is scoped to the observed note clips and identified
 by `noteClip` in addition to the automation placement ID. Track/group MIDI
 reads and MIDI2 arrangement capture retain their arranger scope.
 
-Keep ordinary arrays, complete values and stable equal-time order. No pagination,
-compression, sparse views, note-only/automation-only observation protocols,
-subscription caches or adaptive payload machinery. About 1 MB is a prompt to
-inspect junk fields, not permission to truncate or impose a musical size ceiling.
-Frames reject above 16 MiB and offline inputs above 64 MiB as input safeguards.
+Editing observations keep ordinary arrays, complete values and stable equal-time
+order. Their addressed object model supplies write-back authority. The
+[Arranger export](#self-contained-midi2-export) is a playback-oriented read
+with its own explicit time and track scope.
 
 The adapter emits automation points in increasing source-time order and keeps
 native enumeration order among equal-time points. A remaining order failure
@@ -358,7 +358,7 @@ receiver, open its editor once and qualify the resulting window the same way.
 An already-visible existing editor cannot be correlated from that inventory and
 the request refuses before changing it.
 
-The [Kontakt loader](kontakt-loader.md) loads into the
+The [Kontakt loader](../../docs/architecture/kontakt-loader.md) loads into the
 qualified handle and PID. Verify receiver membership and routing after loading,
 ignoring transient native editor visibility. With keep-editor-open, verify that
 the same Win32 editor remains visible, record `editorKeptOpen`, and report no
@@ -407,7 +407,7 @@ AudioStatus     = same operation
   (sample rate, depth, dither, pre/post-fader and real-time). Resolve every path
   before changing the queue or settings. Reject missing targets, unsupported
   options and existing output paths. Use task-owned settings and preserve
-  persistent export preferences. [`export_audio.rs`](../../crates/controller/src/export_audio.rs) owns
+  persistent export preferences. [`export_audio.rs`](src/export_audio.rs) owns
   the sample-rate allowlist. Depth is INT16, INT24 or FLOAT32. Float WAV rejects
   dither. Range endpoints must be exact native beats.
 - Return an operation ID immediately and observe progress, native outcome and
@@ -418,57 +418,52 @@ AudioStatus     = same operation
 ## Self-contained MIDI2 export
 
 ```text
-Capture    = {entities, midi: Snapshot, globals[], excluded[], decisions[]?}
-Context    = {beat, seconds, numerator, denominator}
-native read -> retained capture -> optional editorial copy -> assemble -> .midi2
+Arranger interval + tracks
+  -> controller native observation -> capture.jsonl
+  -> convert -> self-contained MIDI 2.0 Clip File -> convert -> MusicXML / MXL
 ```
 
-- Capture reads one current document on its owning thread, optionally under an
-  exact Path. Exclude inactive tracks and descendants of inactive groups before
-  reading their clips unless explicitly included. Mute and solo are separate
-  state. Preserve selection, transport and project. Capture uses the complete
-  snapshot grammar, including one automation
-  collection and explicit owners/scope. The capture stays intact. An editorial
-  copy may record musical decisions and losses and carries no native write
-  authority. See [the capture types](../../crates/controller/src/export_midi.rs).
-- Plug-in paths and capture inventory read identity from the native serialized
-  contents. CLAP contents use `clap_device_id` and the `clap-` prefix, including
-  inside Instrument Layer and Selector slots.
-- For articulated tracks, use actual stock Filter/Map routing to interpret note
-  channels and shared displayed channel 1 (JSON 0). Resolve slot names against
-  the converter vocabulary. Encode supported meaning as Note On attributes
-  under one musical track identity. Retain an explicit remark for an ambiguous
-  slot name. Receiver channels carry local addresses. Require interpretation of
-  nonshared CC curves with points before collapsing routes. Use a documented
-  mapping for a plug-in parameter's function, units and polarity. Remove a
-  redundant DAW curve once it is represented by the interpreted control.
-- Lyric slots use `[lyrics lang=la reset=20] et in ter-ra pax`. Language and reset
-  key are optional. Spaces separate words and hyphens separate syllables.
-  The reset key marks command notes on admitted channels. Keep them as playback
-  commands outside engraved pitch. Unaligned text remains a timed performance
-  remark. Unmarked slots carry no inferred lyric semantics.
-- Expand exact source/loop occurrences into arranger time, clipping tails at
-  placement/loop ends and reporting clipping over one tick. Deduplicate repeated
-  observations of track automation while preserving distinct placements and
-  owners. Use 61,440 ticks per quarter, round once and preserve positive notes
-  for at least one tick. Preserve equal-time dependencies and report maximum
-  error. Keep unsupported operators/expression as explicit residuals.
-- Sample continuous controls within 1/1024 normalized error and preserve HOLD
-  boundaries. Native timing samples use 1/16 quarter-note spacing plus exact
-  stored meter changes. Tempo uses interval-average quarter duration. Check
-  decoded timing against sampled endpoints and report interior approximation.
-  Bound work to 100,000 loop segments, points per control and timing samples
-  respectively, and one million expanded events. Reject excess rather than
-  truncate. For M2-113 squared Volume, convert native cube-root amplitude `x`
-  using `x^(3/2)`, consistently for CC7 and per-note Volume.
-- Reuse the converter's wire and clip model. Put portable musical identities and
-  any residuals in the file. Leave native IDs, object graphs, plug-in state and
-  consumed routing in the capture. Validate bytes before atomic, no-clobber
-  publication. Reconstruction needs only the file.
+**Scope.** Capture accepts repeatable exact track or group selectors and an optional
+half-open Arranger interval in quarter-note beats. Groups include their descendants.
+Without selectors it reads the active arrangement, including automation-only
+owners. Inactive tracks and descendants of inactive groups require explicit
+inclusion. Without an interval the extent comes from included note placements
+and automation. Mute and solo are separate state. The capture has no effect on
+transport, project, or selection.
+
+**Musical coordinates.** Bitwig owns placement and source time. The adapter
+observes on the document thread, resolves clip start, trim and loop into
+occurrences, and rebases the interval to zero. An already sounding note starts
+at zero and releases within the interval. The observation includes the tempo
+and meter in effect at the cut, meter changes, and native beat-to-seconds
+samples. Constant timing spans retain their endpoints. Curve records carry the owner, target, active bounds, exact points
+and neighboring anchors for boundary evaluation.
+
+**Data contract.** The capture is ordered newline-delimited JSON. One header
+declares schema version, native document and revision, requested scope and
+resolved bounds. Track records carry native identity, path and observed receiver
+routing. Notes and control points use compact tuples for fixed musical fields
+and omit absent expression and disabled Operators. Curve records carry
+placement class and target identity once per observed interval. Timing uses
+beat, elapsed seconds, numerator and denominator. An end record names the same
+document and revision. The capture is evidence and supplies no write-back
+authority. Editorial interpretation uses a separate copy.
+
+**Transfer.** The adapter stages a single native observation and transfers it
+through correlated, ordered chunks. The service stages those bytes and returns
+a streamed response after the completion receipt. The client checks the
+requested scope and revision receipt and publishes atomically. Chunk sizes
+bound buffers and have no bearing on total capture size. Missing chunks,
+transport loss and revision mismatch fail the capture as a whole. Per-frame
+limits for unrelated request and edit messages do not apply to the aggregate
+export.
+
+The portable encoding contract, including channel mapping, curve sampling and
+file format constraints, is owned by [Convert](../../docs/architecture/convert.md).
 
 ## Wire, deployment and verification
 
-The [loopback HTTP service](../../crates/controller/src/api.rs) exposes health and dispatches
+The [loopback HTTP service](src/api.rs) exposes health and dispatches
 `{requestId,adapter?,command}`. The native connection uses
 `{type:documentRequest,request,command}` plus correlated typed observations.
 Native frames are plain JSON preceded by a big-endian u32 byte length.
@@ -500,17 +495,17 @@ reject redundant full-project reads and unnecessary payloads.
 Compilation establishes buildability. Native behavior, semantic fidelity,
 instrument support and audible playback require their own evidence.
 
-[^bitwig-automation]: The Bitwig user guide distinguishes track and clip
+[^bitwig-automation]: ../../docs/architecture/The Bitwig user guide distinguishes track and clip
     automation editing modes, including Launcher clips.
     [Automation Editor Panel](https://www.bitwig.com/userguide/latest/the_automation_editor_panel/)
 
-[^bitwig-inspector]: Bitwig describes the Inspector as following the active
+[^bitwig-inspector]: ../../docs/architecture/Bitwig describes the Inspector as following the active
     panel's selection and enumerates tracks, clips, notes, devices and
-    automation points. The [native adapter](../../crates/controller/adapters/bitwig-ctl/src/main/java/com/midiworkbench/notes/internal/Selection61.java)
+    automation points. The [native adapter](adapters/bitwig-ctl/src/main/java/com/midiworkbench/notes/internal/Selection61.java)
     reads Inspector membership and editor focus from distinct native fields.
     [Meet Inspector Panel](https://www.bitwig.com/userguide/latest/meet_inspector_panel/)
 
-[^cli-grammar]: The authors of the [Command Line Interface Guidelines](https://clig.dev/)
+[^cli-grammar]: ../../docs/architecture/The authors of the [Command Line Interface Guidelines](https://clig.dev/)
     recommend composable commands, consistent names and options, machine-readable
     stdout and actionable diagnostics. These principles support reusing JSON
     paths and snapshots directly in pipelines. The preservation boundary and

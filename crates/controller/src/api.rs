@@ -82,6 +82,16 @@ async fn command(State(api): State<Api>, request: Request) -> Result<Response, c
         .map_err(|e| control::Error::invalid(format!("Invalid or oversized request body: {e}")))?;
         let input: control::Request =
             serde_json::from_slice(&bytes).map_err(|e| control::Error::invalid(e.to_string()))?;
+        if matches!(input.command, crate::controller::Command::Capture { .. }) {
+            let result =
+                crate::session::dispatch(&api.sessions, input.adapter, input.command).await?;
+            let control::Response::CaptureResult { file } = result else {
+                return Err(control::Error::unknown("Unexpected export response"));
+            };
+            return capture_body(file)
+                .await
+                .map_err(|e| control::Error::unknown(e.to_string()));
+        }
         let result = crate::operations::submit(&api.sessions, input).await?;
         let bytes = encode(&result, MAX_RESPONSE_BYTES).map_err(|e| control::Error {
             code: control::Code::ResourceLimit,
@@ -96,6 +106,85 @@ async fn command(State(api): State<Api>, request: Request) -> Result<Response, c
     })
     .await
     .map_err(|e| control::Error::unknown(e.to_string()))?
+}
+
+async fn capture_body(file: Arc<tempfile::NamedTempFile>) -> io::Result<Response> {
+    use tokio::io::AsyncReadExt;
+    let input = tokio::fs::File::open(file.path()).await?;
+    let size = input.metadata().await?.len();
+    let stream = futures_util::stream::try_unfold((input, file), |(mut input, file)| async move {
+        let mut bytes = vec![0; 256 * 1024];
+        let count = input.read(&mut bytes).await?;
+        bytes.truncate(count);
+        Ok::<_, io::Error>((count != 0).then_some((bytes, (input, file))))
+    });
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/x-ndjson".to_string()),
+            (header::CONTENT_LENGTH, size.to_string()),
+        ],
+        Body::from_stream(stream),
+    )
+        .into_response())
+}
+
+/// Download a completed capture and atomically publish the exact byte stream.
+/// # Errors
+/// Refuses incomplete transfers, scope mismatches, and existing destinations.
+pub async fn capture(
+    port: u16,
+    adapter: Option<String>,
+    scope: crate::capture::Scope,
+    output: &std::path::Path,
+) -> Result<(), Box<dyn std::error::Error>> {
+    use tokio::io::AsyncWriteExt;
+    crate::files::ensure_fresh_output(output)?;
+    scope.validate()?;
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .retry(reqwest::retry::never())
+        .connect_timeout(Duration::from_secs(2))
+        .build()?;
+    let mut response = client
+        .post(format!("http://127.0.0.1:{port}/v2/commands"))
+        .header(API_HEADER, VERSION.to_string())
+        .json(&control::Request {
+            request_id: format!("capture-{}", std::process::id()),
+            adapter,
+            command: crate::controller::Command::Capture {
+                request: scope.clone(),
+            },
+        })
+        .send()
+        .await?;
+    if !response.status().is_success() {
+        return Err(Box::new(response.json::<Failure>().await?.error));
+    }
+    if response
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        != Some("application/x-ndjson")
+    {
+        return Err(
+            "Controller did not return a capture stream; require matching service and adapter"
+                .into(),
+        );
+    }
+    let parent = output
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(std::path::Path::new("."));
+    let staged = tempfile::NamedTempFile::new_in(parent)?;
+    let mut writer = tokio::fs::File::from_std(staged.reopen()?);
+    while let Some(chunk) = response.chunk().await? {
+        writer.write_all(&chunk).await?;
+    }
+    writer.sync_all().await?;
+    crate::capture::verify(staged.reopen()?, &scope)?;
+    staged.persist_noclobber(output)?;
+    Ok(())
 }
 
 fn encode(value: &impl Serialize, limit: usize) -> io::Result<Vec<u8>> {

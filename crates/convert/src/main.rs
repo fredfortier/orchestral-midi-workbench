@@ -1,11 +1,10 @@
 //! The command line is an I/O adapter around the library API.
 use clap::{Parser, ValueEnum};
 use musicxml_midi2_convert::{
-    self as convert, Diagnostic, MAX_ARTIFACT_BYTES, Result, model::RenderingPolicy,
-    preserve::Companion,
+    self as convert, Diagnostic, Result, model::RenderingPolicy, preserve::Companion,
 };
 use std::{
-    io::{Read, Write},
+    io::Write,
     path::{Path, PathBuf},
 };
 
@@ -15,11 +14,18 @@ enum Format {
     Musicxml,
     Mxl,
 }
+#[derive(Clone, Copy, Debug, ValueEnum)]
+enum InputFormat {
+    Midi2,
+    Musicxml,
+    Mxl,
+    Capture,
+}
 #[derive(Parser, Debug)]
 #[command(
     name = "convert",
     version,
-    about = "Convert MusicXML/MXL and orchestral MIDI 2.0 Clip files"
+    about = "Convert MusicXML/MXL, Arranger captures and orchestral MIDI 2.0 Clip files"
 )]
 struct Args {
     input: PathBuf,
@@ -32,7 +38,7 @@ struct Args {
     #[arg(long, conflicts_with_all = ["to", "validate", "companion", "rendition_plan", "from", "report"])]
     inspect_rendition: bool,
     #[arg(long, value_enum)]
-    from: Option<Format>,
+    from: Option<InputFormat>,
     #[arg(short, long)]
     output: Option<PathBuf>,
     #[arg(long)]
@@ -52,13 +58,7 @@ fn io(e: impl std::fmt::Display) -> Diagnostic {
     Diagnostic::new("E_IO", e.to_string())
 }
 fn write_set(files: &[(PathBuf, Vec<u8>)], force: bool) -> Result<()> {
-    for (path, data) in files {
-        if u64::try_from(data.len()).map_err(io)? > MAX_ARTIFACT_BYTES {
-            return Err(Diagnostic::new(
-                "E_RESOURCE",
-                format!("{} exceeds the 64 MiB artifact limit", path.display()),
-            ));
-        }
+    for (path, _) in files {
         match path.symlink_metadata() {
             Ok(metadata) if !metadata.is_file() => {
                 return Err(Diagnostic::new(
@@ -99,16 +99,7 @@ fn write_set(files: &[(PathBuf, Vec<u8>)], force: bool) -> Result<()> {
     Ok(())
 }
 fn read_input(path: &Path) -> Result<Vec<u8>> {
-    let mut bytes = Vec::new();
-    std::fs::File::open(path)
-        .map_err(io)?
-        .take(MAX_ARTIFACT_BYTES + 1)
-        .read_to_end(&mut bytes)
-        .map_err(io)?;
-    if u64::try_from(bytes.len()).map_err(io)? > MAX_ARTIFACT_BYTES {
-        return Err(Diagnostic::new("E_RESOURCE", "Input exceeds 64 MiB"));
-    }
-    Ok(bytes)
+    std::fs::read(path).map_err(io)
 }
 fn read_policy(path: Option<&Path>) -> Result<RenderingPolicy> {
     path.map_or_else(
@@ -185,7 +176,8 @@ fn run(args: Args) -> Result<()> {
             "choose --to, --inspect-rendition or --validate",
         )
     })?;
-    let bytes = read_input(&args.input)?;
+    let capture = matches!(args.from, Some(InputFormat::Capture))
+        || (args.from.is_none() && args.input.extension().is_some_and(|e| e == "jsonl"));
     let extension = match target {
         Format::Midi2 => "midi2",
         Format::Musicxml => "musicxml",
@@ -201,8 +193,28 @@ fn run(args: Args) -> Result<()> {
     let mut files = Vec::new();
     let mut protected =
         std::collections::BTreeSet::from([args.input.canonicalize().map_err(io)?]);
+    if capture {
+        if !matches!(target, Format::Midi2)
+            || args.companion.is_some()
+            || args.policy.is_some()
+            || args.rendition_plan.is_some()
+        {
+            return Err(Diagnostic::new(
+                "E_OPTIONS",
+                "capture conversion accepts --to midi2, --output and --report",
+            ));
+        }
+        let input = std::io::BufReader::new(std::fs::File::open(&args.input).map_err(io)?);
+        let (bytes, report) = convert::arranger::assemble(input)?;
+        if let Some(report_path) = args.report {
+            files.push((report_path, serde_json::to_vec_pretty(&report).map_err(io)?));
+        }
+        files.push((output, bytes));
+        return publish(&files, &protected, args.force);
+    }
+    let bytes = read_input(&args.input)?;
     let from_midi = match args.from {
-        Some(Format::Midi2) => true,
+        Some(InputFormat::Midi2) => true,
         Some(_) => false,
         None => bytes.starts_with(b"SMF2CLIP"),
     };
@@ -292,8 +304,16 @@ fn run(args: Args) -> Result<()> {
             serde_json::to_vec_pretty(&converted.companion).map_err(io)?,
         ));
     }
+    publish(&files, &protected, args.force)
+}
+
+fn publish(
+    files: &[(PathBuf, Vec<u8>)],
+    protected: &std::collections::BTreeSet<PathBuf>,
+    force: bool,
+) -> Result<()> {
     let mut paths = std::collections::BTreeSet::new();
-    for (path, _) in &files {
+    for (path, _) in files {
         let parent = path
             .parent()
             .filter(|p| !p.as_os_str().is_empty())
@@ -318,7 +338,7 @@ fn run(args: Args) -> Result<()> {
             }
         }
     }
-    write_set(&files, args.force)
+    write_set(files, force)
 }
 fn main() {
     if let Err(e) = run(Args::parse()) {

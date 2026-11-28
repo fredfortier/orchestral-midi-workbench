@@ -80,6 +80,17 @@ fn analyze(score: &Performance, report: &mut Analysis) {
                     .diagnostics
                     .push("Musical part metadata does not own every note route".into());
             }
+            if let Some(note) = score
+                .notes
+                .iter()
+                .find(|n| crate::model::round(n.pitch) < 12)
+            {
+                report.admissible = false;
+                report.diagnostics.push(format!(
+                    "Pitch {} at beat {} is below the MusicXML octave range. Declare a timed playback command only if the receiver mapping establishes one.",
+                    note.pitch, note.onset
+                ));
+            }
             report.diagnostics.extend(a.decisions);
         }
         Ok(None) => report

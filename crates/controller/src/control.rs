@@ -51,8 +51,9 @@ pub enum Response {
     SelectionResult {
         result: crate::selection::Observation,
     },
+    #[serde(skip)]
     CaptureResult {
-        capture: Box<crate::export_midi::Capture>,
+        file: std::sync::Arc<tempfile::NamedTempFile>,
     },
     MixResult {
         result: crate::mix::Outcome,

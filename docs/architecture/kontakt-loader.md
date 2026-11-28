@@ -2,7 +2,7 @@
 
 ## Hosted loading
 
-The [controller](controller.md#integrated-instruments) owns Bitwig
+The [controller](../../crates/controller/ARCHITECTURE.md#integrated-instruments) owns Bitwig
 assignment, routing, and the editor lifecycle. The loader submits the exact NKI
 to the editor admitted by that transaction. It leaves player creation, patch
 customization, and editor closure to their respective owners.
