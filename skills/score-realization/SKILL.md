@@ -21,6 +21,15 @@ Own the musical decisions and their
 translation into native editable material. Stop at verified content/routing and
 save; do not automatically load Kontakt, research an arc, render or seek approval.
 
+The correct receiver is mandatory. Resolve the exact articulation and NKI for
+each performed gesture, and require verified native assignment and routing
+before marking it realized. If the required patch is unavailable, refuses to
+load or has an unknown load outcome, leave the affected passage blocked.
+Do not substitute another patch, leave it on a convenient existing receiver,
+or rewrite the notes to imitate a required sampled articulation. An explicit
+note realization is a musical choice only when it is the reviewed correct
+representation for that gesture independent of any loader failure.
+
 ```text
 existing workspace + source + musical direction
  -> review score gestures and research material articulation choices
@@ -34,6 +43,7 @@ existing workspace + source + musical direction
 | --- | --- |
 | New or changed musical interpretation, including a cue-led expression plan | [Interpretation](references/interpretation.md) |
 | Discover libraries / choose NKI variants | [Instrument selection](references/instrument-selection.md) |
+| Locate, route and encode written trills | [Sampled trills](references/trills.md) |
 | Lyrics or vocal patches | [Vocal realization](references/vocal-realization.md) |
 | Compile and validate the rendition | [Conversion](references/conversion.md) |
 | Construct, reconcile, revise or audit native content | [Native import](references/native-import.md) |

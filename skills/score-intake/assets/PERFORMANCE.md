@@ -6,6 +6,14 @@ Project: [actual native path and identity].
 Source: [stored original, source location, edition].
 Current rendition: [revision and MIDI/companion links, or not yet realized].
 
+## Source articulation and vocal underlay
+
+[Source and music21 version, complete part-by-part counts, and links to
+occurrence locations. Include slurs, ties, holds, ornaments, articulation and
+technique changes, dynamics and sung syllable or melisma evidence. Mark
+unavailable evidence explicitly. Realization adds a link to the corresponding
+performed beats, receiver routes and unverified or editorial decisions.]
+
 ## Realization
 
 [Musical intent; authored instructions versus editorial choices; orchestration,

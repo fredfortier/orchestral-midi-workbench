@@ -18,10 +18,22 @@ different. Phrases cross barlines; do not reset legato, lyrics or dynamics there
 
 ## Research and map articulations
 
+For a written trill, follow the [sampled trill procedure](trills.md) for
+instrument-family discovery, exact note-trigger encoding, and playback checks.
+
 Complete this review before recommending an articulation patch or writing its
 routing or note changes. It applies to new and revised articulation decisions
 in proposals and realizations. Use it for the requested passage, part, clip or
 movement.
+
+For MusicXML or MXL, require the [music21 intake inventory](../../score-intake/references/source-markings.md)
+near the top of PERFORMANCE.md. For an older project, fill it from the original
+source before a new articulation plan. Link each written marking family to its
+performed locations and receiver behavior. Infer unmarked bowing, breaths and
+sung melismas from melodic motion, rhythm, harmony, text and comparative
+evidence. Record those inferences as editorial decisions. Where the receiver
+lacks a notation-specific control, specify the note, timing or curve changes
+that produce the effect and how to verify them.
 
 1. **Resolve the occurrences.** Identify the edition or score source, part and
    voice, and complete requested range. For native material, identify the actual
