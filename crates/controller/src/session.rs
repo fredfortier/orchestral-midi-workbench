@@ -94,7 +94,7 @@ struct PendingControl {
     work: Work,
     operation: Option<String>,
     plan: Option<Plan>,
-    capture: crate::capture::Transfer,
+    transfer: crate::frame::Transfer,
 }
 
 impl PendingControl {
@@ -151,19 +151,6 @@ impl PendingControl {
                 ClientMessage::CommandRefused { reason, .. }
                 | ClientMessage::CommandError { reason, .. },
             ) => Err(reason),
-            (
-                command @ (Command::Midi | Command::ReadClips { .. }),
-                ClientMessage::MidiObservation { midi, .. },
-            ) => {
-                let paths = match command {
-                    Command::ReadClips { paths } => Some(paths.as_slice()),
-                    _ => None,
-                };
-                midi.validate()
-                    .map_err(|reason| format!("Invalid native MIDI observation: {reason}"))?;
-                midi.verify_scope(paths)?;
-                Ok(ControlOutcome::MidiResult { midi })
-            }
             _ => Err("Observation kind does not match dispatched command".into()),
         }
     }
@@ -171,8 +158,8 @@ impl PendingControl {
 
 fn command_request(message: &ClientMessage) -> Option<&str> {
     match message {
-        ClientMessage::CaptureChunk { request, .. }
-        | ClientMessage::CaptureComplete { request, .. }
+        ClientMessage::TransferChunk { request, .. }
+        | ClientMessage::TransferComplete { request, .. }
         | ClientMessage::MixObservation { request, .. }
         | ClientMessage::ExportAudioObservation { request, .. }
         | ClientMessage::LauncherObservation { request, .. }
@@ -180,7 +167,6 @@ fn command_request(message: &ClientMessage) -> Option<&str> {
         | ClientMessage::EntityObservation { request, .. }
         | ClientMessage::CuesObservation { request, .. }
         | ClientMessage::InstrumentObservation { request, .. }
-        | ClientMessage::MidiObservation { request, .. }
         | ClientMessage::Observation { request, .. }
         | ClientMessage::CommandRefused { request, .. }
         | ClientMessage::CommandError { request, .. } => Some(request),
@@ -283,8 +269,8 @@ impl Sessions {
                 )
             }
             ClientMessage::Hello { .. } => return Err("Hello already received".into()),
-            ClientMessage::CaptureChunk { .. }
-            | ClientMessage::CaptureComplete { .. }
+            ClientMessage::TransferChunk { .. }
+            | ClientMessage::TransferComplete { .. }
             | ClientMessage::MixObservation { .. }
             | ClientMessage::ExportAudioObservation { .. }
             | ClientMessage::LauncherObservation { .. }
@@ -292,7 +278,6 @@ impl Sessions {
             | ClientMessage::EntityObservation { .. }
             | ClientMessage::CuesObservation { .. }
             | ClientMessage::InstrumentObservation { .. }
-            | ClientMessage::MidiObservation { .. }
             | ClientMessage::Observation { .. }
             | ClientMessage::CommandRefused { .. }
             | ClientMessage::CommandError { .. } => return Err("Unexpected control message".into()),
@@ -534,7 +519,7 @@ pub(crate) async fn dispatch(
         }
         sender.clone()
     };
-    let capture = matches!(command, Command::Capture { .. });
+    let transfers = matches!(command, Command::Capture { .. }) || command.reads_content();
     let (reply, result) = oneshot::channel();
     let sequence = state.command_sequence.fetch_add(1, Ordering::Relaxed) + 1;
     let request = format!("{}:command:{sequence}", state.epoch);
@@ -545,7 +530,7 @@ pub(crate) async fn dispatch(
             reply,
         })
         .map_err(|_| ControlError::unavailable("Adapter busy or disconnected"))?;
-    let result = if capture {
+    let result = if transfers {
         result.await
     } else {
         timeout(Duration::from_secs(40), result)
@@ -553,6 +538,24 @@ pub(crate) async fn dispatch(
             .map_err(|_| ControlError::deadline())?
     };
     result.map_err(|_| ControlError::unknown("Adapter disconnected; fresh observation required"))?
+}
+
+async fn complete_transfer(
+    transfer: crate::frame::Transfer,
+    chunks: u64,
+    command: Command,
+) -> io::Result<ControlOutcome> {
+    let file = transfer.finish(chunks).await?;
+    if matches!(command, Command::Capture { .. }) {
+        return Ok(ControlOutcome::CaptureResult { file });
+    }
+    tokio::task::spawn_blocking(move || {
+        let input = io::BufReader::new(file.reopen()?);
+        let midi = serde_json::from_reader(input)?;
+        Ok(ControlOutcome::MidiResult { midi })
+    })
+    .await
+    .map_err(io::Error::other)?
 }
 
 #[allow(clippy::too_many_lines)] // Keep connection ownership, command correlation and receipt transitions together.
@@ -622,36 +625,40 @@ async fn run(mut stream: TcpStream, state: Sessions) -> io::Result<()> {
                     Err(reason) => {let _=work.reply.send(Err(ControlError::invalid(reason)));continue;}
                 };
                 send(&mut stream,&ServerMessage::DocumentRequest{request:work.request.clone(),command}).await?;
-                pending=Some(PendingControl{work,operation:None,plan:None,capture:crate::capture::Transfer::default()});continue;
+                pending=Some(PendingControl{work,operation:None,plan:None,transfer:crate::frame::Transfer::default()});continue;
             },
         }
         let message = receive_after_first(&mut stream, first[0]).await?;
         tracing::debug!(direction = "adapter_to_service", "session message received");
         if matches!(
             message,
-            ClientMessage::CaptureChunk { .. } | ClientMessage::CaptureComplete { .. }
+            ClientMessage::TransferChunk { .. } | ClientMessage::TransferComplete { .. }
         ) {
             let p = pending
                 .as_mut()
                 .filter(|p| {
                     command_request(&message) == Some(p.work.request.as_str())
-                        && matches!(p.work.command, Command::Capture { .. })
+                        && (matches!(p.work.command, Command::Capture { .. })
+                            || p.work.command.reads_content())
                 })
-                .ok_or_else(|| io::Error::other("Unsolicited capture transfer"))?;
+                .ok_or_else(|| io::Error::other("Unsolicited observation transfer"))?;
             match message {
-                ClientMessage::CaptureChunk { index, data, .. } => p.capture.push(index, &data)?,
-                ClientMessage::CaptureComplete { chunks, .. } => {
+                ClientMessage::TransferChunk { index, data, .. } => {
+                    p.transfer.push(index, &data).await?;
+                }
+                ClientMessage::TransferComplete { chunks, .. } => {
                     let p = pending
                         .take()
-                        .ok_or_else(|| io::Error::other("Missing capture request"))?;
-                    let result = p
-                        .capture
-                        .finish(chunks)
-                        .map(|file| ControlOutcome::CaptureResult { file });
+                        .ok_or_else(|| io::Error::other("Missing observation request"))?;
+                    let result = complete_transfer(p.transfer, chunks, p.work.command).await;
+                    let invalid = result.as_ref().err().map(ToString::to_string);
                     let _ = p
                         .work
                         .reply
                         .send(result.map_err(|error| ControlError::unknown(error.to_string())));
+                    if let Some(reason) = invalid {
+                        return Err(io::Error::other(reason));
+                    }
                 }
                 _ => unreachable!(),
             }

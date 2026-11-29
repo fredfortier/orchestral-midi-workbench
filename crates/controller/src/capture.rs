@@ -1,7 +1,6 @@
 //! Scope and transfer receipt for the read-only Arranger export.
 use crate::project_address::{Element, Path};
 use serde::{Deserialize, Serialize};
-use std::{io::Write, sync::Arc};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -47,51 +46,6 @@ impl Scope {
     }
 }
 
-#[derive(Default)]
-pub(crate) struct Transfer {
-    file: Option<tempfile::NamedTempFile>,
-    next: u64,
-}
-
-impl Transfer {
-    pub(crate) fn push(&mut self, index: u64, data: &str) -> std::io::Result<()> {
-        use base64::Engine;
-        if index != self.next {
-            return Err(std::io::Error::other(
-                "Missing or out-of-order capture chunk",
-            ));
-        }
-        let bytes = base64::engine::general_purpose::STANDARD
-            .decode(data)
-            .map_err(std::io::Error::other)?;
-        if bytes.is_empty() || bytes.len() > 256 * 1024 {
-            return Err(std::io::Error::other("Invalid capture chunk length"));
-        }
-        let file = match &mut self.file {
-            Some(file) => file,
-            None => self.file.insert(tempfile::NamedTempFile::new()?),
-        };
-        file.write_all(&bytes)?;
-        self.next = self
-            .next
-            .checked_add(1)
-            .ok_or_else(|| std::io::Error::other("Capture sequence overflow"))?;
-        Ok(())
-    }
-
-    pub(crate) fn finish(mut self, count: u64) -> std::io::Result<Arc<tempfile::NamedTempFile>> {
-        if count != self.next {
-            return Err(std::io::Error::other("Incomplete capture transfer"));
-        }
-        let mut file = self
-            .file
-            .take()
-            .ok_or_else(|| std::io::Error::other("Empty capture transfer"))?;
-        file.flush()?;
-        Ok(Arc::new(file))
-    }
-}
-
 pub(crate) fn verify(
     mut file: std::fs::File,
     scope: &Scope,
@@ -129,30 +83,4 @@ pub(crate) fn verify(
         return Err("Capture document or revision changed before completion".into());
     }
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use base64::Engine;
-
-    // The previous one-frame and offline file caps were 16 and 64 MiB.
-    // Sequencing and completion must work above both aggregate sizes.
-    #[test]
-    fn stages_large_capture_without_an_aggregate_limit() {
-        let mut transfer = Transfer::default();
-        let bytes = vec![b'x'; 256 * 1024];
-        let chunk = base64::engine::general_purpose::STANDARD.encode(&bytes);
-        assert!(transfer.push(1, &chunk).is_err());
-        assert!(Transfer::default().finish(1).is_err());
-        let count = 257;
-        for index in 0..count {
-            transfer.push(index, &chunk).unwrap();
-        }
-        let artifact = transfer.finish(count).unwrap();
-        assert_eq!(
-            artifact.as_file().metadata().unwrap().len(),
-            count * 256 * 1024
-        );
-    }
 }

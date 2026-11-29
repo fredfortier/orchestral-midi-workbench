@@ -183,10 +183,6 @@ public final class EditorAdapter61 implements AutoCloseable {
             writer.newLine();
         }
     }
-    public String readMidi() throws Exception {return readSelection();}
-    public String readClips(String paths) throws Exception {return observe(Wire.JSON.readTree(paths)).snapshot().toString();}
-    public String readSelection() throws Exception { return observe().snapshot().toString(); }
-
     public ObjectNode readContent(JsonNode paths) throws Exception {
         return observe(paths.isNull() ? null : paths).snapshot();
     }
@@ -629,7 +625,6 @@ public final class EditorAdapter61 implements AutoCloseable {
         String text=value.toString();return text.length()>96?text.substring(0,96)+"…":text;
     }
 
-    private View observe() throws Exception {return observe(null);}
     private View observe(JsonNode paths) throws Exception {
         Object document = observeCurrentDocument();
         Map<String,Object> tracks=new LinkedHashMap<>();Map<String,Object> clips=new LinkedHashMap<>();Map<String,Set<String>> selected=new HashMap<>();Set<String> selectedObjects=new HashSet<>();
@@ -785,7 +780,7 @@ public final class EditorAdapter61 implements AutoCloseable {
             Object track=tracks.get(trackId);owners.add(ProjectAddress61.nativeTrackPath(document,track));
             automation.addAll(automationAdapter.readTrack(document,track,arrangerTracks.contains(trackId),launcherClips.getOrDefault(trackId,List.of()),curveOwners));
         }
-        root.put("revision",ObservedScope.revision(root));
+        root.put("revision",nativeRevision(document));
         return new View(document,root,Map.copyOf(clips),Map.copyOf(sourceNotes),Map.copyOf(payloads),Map.copyOf(curveOwners),Set.copyOf(arrangerTracks));
     }
 

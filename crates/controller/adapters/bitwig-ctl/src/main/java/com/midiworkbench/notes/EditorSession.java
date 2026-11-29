@@ -9,10 +9,13 @@ import com.midiworkbench.notes.internal.EditorAdapter61;
 import com.midiworkbench.notes.internal.HostBuild;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
@@ -262,7 +265,11 @@ public final class EditorSession implements AutoCloseable,ConnectionControl.Targ
         keys(command,action.equals("capture")?Set.of("action","request"):action.equals("info")?Set.of("action","path","parameters"):action.equals("readClips")?Set.of("action","paths"):(action.equals("selection") || action.equals("launcher") || action.equals("mix") || action.equals("exportAudio") || action.equals("cues") || action.equals("instrument"))?Set.of("action","request"):(action.equals("readMidi"))?Set.of("action"):command.has("paths")?Set.of("action","document","revision","paths"):Set.of("action","document","revision"));
         commandHighWater=requestSequence;
         if (action.equals("capture")) {
-            capture(request,command.required("request"),receivedOn);
+            transfer(request, receivedOn, () -> editor.capture(command.required("request")));
+            return;
+        }
+        if (action.equals("readMidi") || action.equals("readClips")) {
+            transfer(request, receivedOn, () -> stageContent(command.has("paths") ? command.required("paths") : Wire.JSON.nullNode()));
             return;
         }
         DocumentRequest entry=new DocumentRequest(message);documentRequests.put(request,entry);
@@ -301,10 +308,6 @@ public final class EditorSession implements AutoCloseable,ConnectionControl.Targ
                 ObjectNode result=Wire.object();result.put("type","instrumentObservation");result.put("request",request);
                 result.set("result",Wire.parse(editor.instrument(command.required("request").toString())));Wire.requireMessageCapacity(result);return result.toString();
             }
-            if(action.equals("readMidi") || action.equals("readClips")) {
-                ObjectNode result=Wire.object();result.put("type","midiObservation");result.put("request",request);
-                result.set("midi",Wire.parse(action.equals("readClips")?editor.readClips(command.required("paths").toString()):editor.readMidi()));Wire.requireMessageCapacity(result);return result.toString();
-            }
             ObjectNode snapshot=editor.prepareEdit(command.has("paths") ? command.required("paths")
                     : com.fasterxml.jackson.databind.node.NullNode.getInstance());
             if(!snapshot.required("document").equals(command.required("document"))
@@ -313,6 +316,7 @@ public final class EditorSession implements AutoCloseable,ConnectionControl.Targ
             operation.snapshot=snapshot;
             ObjectNode result=Wire.object().put("type","observation").put("request",request).put("operation",operation.id);
             result.set("snapshot",snapshot);
+            Wire.requireMessageCapacity(result);
             return result.toString();
         });
         execution.whenComplete((result,error)->post(()->{
@@ -323,45 +327,62 @@ public final class EditorSession implements AutoCloseable,ConnectionControl.Targ
             send(entry.receipt);
         }));
     }
-    private void capture(String request, JsonNode scope, RemoteConnection target) {
-        document.submit(()->{
-            if (!active || target!=connection) throw new IllegalStateException("Session changed before capture");
-            return editor.capture(scope);
-        }).whenComplete((path,error)->{
-            if (error!=null) {
-                post(()->{if(target==connection) send(commandErrorReceipt(request,error));});
+    private Path stageContent(JsonNode paths) throws Exception {
+        var observation = editor.readContent(paths);
+        Path path = Files.createTempFile("bitwig-content-", ".json");
+        boolean staged = false;
+        try {
+            Wire.JSON.writeValue(path.toFile(), observation);
+            staged = true;
+            return path;
+        } finally {
+            if (!staged) deleteTransfer(path);
+        }
+    }
+
+    private void transfer(String request, RemoteConnection target, Callable<Path> observe) {
+        document.submit(() -> {
+            if (!active || target != connection) throw new IllegalStateException("Session changed before observation");
+            return observe.call();
+        }).whenComplete((path, error) -> {
+            if (error != null) {
+                post(() -> { if (target == connection) send(commandErrorReceipt(request, error)); });
                 return;
             }
             try {
-                writer.execute(()->transferCapture(request,target,path));
+                writer.execute(() -> sendTransfer(request, target, path));
             } catch (java.util.concurrent.RejectedExecutionException rejected) {
-                deleteCapture(path);
-                post(()->{if(target==connection) commandError(request,"Capture writer unavailable");});
+                deleteTransfer(path);
+                post(() -> { if (target == connection) commandError(request, "Observation writer unavailable"); });
             }
         });
     }
-    private void transferCapture(String request, RemoteConnection target, java.nio.file.Path path) {
-        try (var input=java.nio.file.Files.newInputStream(path)) {
-            long count=0;
-            while (active && target==connection) {
-                byte[] chunk=input.readNBytes(256*1024);
-                if (chunk.length==0) {
-                    sendFrame(target,Wire.object().put("type","captureComplete").put("request",request).put("chunks",count).toString());
+
+    private void sendTransfer(String request, RemoteConnection target, Path path) {
+        try (var input = Files.newInputStream(path)) {
+            long count = 0;
+            while (active && target == connection) {
+                byte[] chunk = input.readNBytes(256 * 1024);
+                if (chunk.length == 0) {
+                    sendFrame(target, Wire.object().put("type", "transferComplete").put("request", request)
+                            .put("chunks", count).toString());
                     return;
                 }
-                sendFrame(target,Wire.object().put("type","captureChunk").put("request",request)
-                        .put("index",count++).put("data",chunk).toString());
+                sendFrame(target, Wire.object().put("type", "transferChunk").put("request", request)
+                        .put("index", count++).put("data", chunk).toString());
             }
-        } catch(Exception failure) {
-            if (active && target==connection) networkError=new NetworkFailure("Capture transfer failed: "+failure,true);
+        } catch (Exception failure) {
+            if (active && target == connection) networkError = new NetworkFailure("Observation transfer failed: " + failure, true);
         } finally {
-            deleteCapture(path);
+            deleteTransfer(path);
         }
     }
-    private static void deleteCapture(java.nio.file.Path path) {
-        try {java.nio.file.Files.deleteIfExists(path);}
-        catch(java.io.IOException error){System.err.println("Capture temporary cleanup failed: "+error);}
+
+    private static void deleteTransfer(Path path) {
+        try { Files.deleteIfExists(path); }
+        catch (java.io.IOException error) { System.err.println("Observation temporary cleanup failed: " + error); }
     }
+
     private void sendFrame(RemoteConnection target,String json) throws java.io.IOException {
         byte[] encoded=Frame.encode(json.getBytes(StandardCharsets.UTF_8));
         writingSince.set(System.nanoTime());

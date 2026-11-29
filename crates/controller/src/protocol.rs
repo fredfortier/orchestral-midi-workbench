@@ -3,7 +3,7 @@ use crate::editor::{Change, MidiNote, NoteEvent};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 
-pub const VERSION: u8 = 79;
+pub const VERSION: u8 = 84;
 
 /// Validate an adapter-owned operation token or bounded native history cursor.
 #[must_use]
@@ -108,12 +108,12 @@ pub enum ClientMessage {
         request: String,
         result: crate::selection::Observation,
     },
-    CaptureChunk {
+    TransferChunk {
         request: String,
         index: u64,
         data: String,
     },
-    CaptureComplete {
+    TransferComplete {
         request: String,
         chunks: u64,
     },
@@ -136,10 +136,6 @@ pub enum ClientMessage {
     InstrumentObservation {
         request: String,
         result: serde_json::Value,
-    },
-    MidiObservation {
-        request: String,
-        midi: Box<crate::midi::Observation>,
     },
     Observation {
         request: String,

@@ -150,6 +150,10 @@ pub enum DocumentCommand {
 }
 
 impl Command {
+    pub(crate) const fn reads_content(&self) -> bool {
+        matches!(self, Self::Midi | Self::ReadClips { .. })
+    }
+
     #[must_use]
     pub fn mutates(&self) -> bool {
         !matches!(

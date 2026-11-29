@@ -116,7 +116,7 @@ CLI -> loopback HTTP -> Rust service <== native TCP ==> Bitwig Java extension
   [`session.rs`](src/session.rs) own messages, framing and adapter epochs.
 - [`project_address.rs`](src/project_address.rs), [`editor.rs`](src/editor.rs)
   and [`automation.rs`](src/automation.rs) own path, note and curve types.
-  [`capture.rs`](src/capture.rs) owns export scope and transfer completion.
+  [`capture.rs`](src/capture.rs) owns export scope and capture receipts.
   [Convert](../../docs/architecture/convert.md) owns portable encoding.
 - [`EditorSession`](adapters/bitwig-ctl/src/main/java/com/midiworkbench/notes/EditorSession.java)
   connects the extension. The harness packages separately armed disposable
@@ -145,10 +145,11 @@ The stateless controller invariant applies to every operation. Current Bitwig
 state and the owning external system supply resource authority. Request receipts
 correlate work and describe outcomes. Mutations check the relevant native
 owner, transport, save, render or Undo context at execution time. Scoped
-selection, launcher, cue, content and mixer revisions are derived from the facts
+selection, launcher, cue and mixer revisions are derived from the facts
 in the observation. Reading an intervening scope does not change an identical
-observation's revision. The mixer and export also carry the native project
-change cursor because their observations omit stored musical content.
+observation's scoped revision. Content reads carry the native project change
+cursor and the complete observed values. The mixer and export carry the
+native project change cursor because their observations omit stored musical content.
 
 ## Paths and structural reads
 
@@ -249,6 +250,11 @@ target = {kind:midiCc|parameter,nativeParameterId,name,pointType,domain,
 ```
 
 Read every note, complete expression graph and complete owning-track automation.
+Content reads transfer one native snapshot in ordered, request-correlated
+chunks. The service decodes the completed transfer and streams the same JSON
+result shape to the CLI. The CLI decodes the complete result before publishing
+it. The frame size bounds an individual message. The aggregate read has no
+frame-size quota, and its temporary transfer data lives only for the request.
 Automation appears once alongside clips, including tracks without note clips;
 never nest duplicate copies or invent note clips as automation owners. Distinct
 placements remain distinct even when sources are shared. `aliases` and
@@ -467,6 +473,10 @@ The [loopback HTTP service](src/api.rs) exposes health and dispatches
 `{requestId,adapter?,command}`. The native connection uses
 `{type:documentRequest,request,command}` plus correlated typed observations.
 Native frames are plain JSON preceded by a big-endian u32 byte length.
+Read-only content snapshots and Arranger captures share the staged chunk
+transfer. Its completion receipt counts chunks for one request, and a partial
+or misordered transfer fails as a whole. Ordinary request and edit messages
+retain their per-frame bounds.
 The adapter `hello` identifies the protocol, adapter and host build. The service
 `welcome` supplies the session epoch and maximum message size. Reject empty
 or oversized frames. Request correlation, operation identity, document revision
