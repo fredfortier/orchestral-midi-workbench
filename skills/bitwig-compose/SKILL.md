@@ -27,6 +27,11 @@ musical occurrence and preservation scope into the next owner. Refresh
 operation-specific authority immediately before mutation. Resolve again if
 the project, ownership, name, or placement changed.
 
+For a musical defect reported at one location, identify and group its motif
+through the movement. Revise the structural decision in `PERFORMANCE.md` before
+applying a repair. Use [motivic diagnosis and repair](../score-realization/references/interpretation.md#diagnose-and-repair-a-motif-in-the-movement)
+to establish recurrence, variant scope and verification.
+
 Run only the stages needed for the result. Resume at the first missing proof.
 For score-to-playable delivery, account for each required musical effect using
 the [score and performance checks](references/score-and-performance.md#turn-the-score-into-a-playable-ensemble)

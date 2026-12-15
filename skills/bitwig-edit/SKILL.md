@@ -18,6 +18,13 @@ valid complete snapshot, stop the affected edit and report the controller error.
 Default to the arranger. When the request or current edit context identifies
 the launcher, use the [launcher recipe](references/common-edits.md#launcher-clips).
 
+When asked to fix a musical defect, take the edit targets and preservation
+scope from the revised [motivic direction](../score-realization/references/interpretation.md#diagnose-and-repair-a-motif-in-the-movement)
+before writing. A timestamp identifies the reported occurrence. The direction
+establishes which recurrences share the edit and which need separate treatment.
+Link the edit and readback to that entry, including when authorization limits
+the change to one occurrence.
+
 For instrument automation, check the vendor manual for the exact instrument
 and consult its `INSTRUMENT.md` when available. Verify the loaded preset's
 mapping and prefer a native MIDI CC lane whenever it delivers the requested

@@ -19,7 +19,7 @@ Use the existing controller; do not scrape the mixer or create another bridge.
 | Review only | Observe and render if authorized; report supported diagnoses without changing the mix |
 | Mix the current project | Resolve it through `controller info`; establish foreground, reference/delivery intent and preserved content; proceed below |
 | Need audio evidence | Invoke [bitwig-export-audio](../bitwig-export-audio/SKILL.md) with exact owners, range and analysis settings, then apply the [audition flow](../bitwig-compose/references/audition.md) for the requested measurements and listening |
-| Missing/misconfigured receiver or wrong articulation | Record the acoustic finding; route exact setup to kontakt-setup or musical changes to bitwig-edit only within authorized scope; return after fresh observations |
+| Missing receiver, wrong articulation or unclear motif | Describe the acoustic defect in the [motivic structure](../score-realization/references/interpretation.md#diagnose-and-repair-a-motif-in-the-movement). Route the proposed musical correction to score-realization and exact setup to kontakt-setup. |
 | Unsupported native field/processing operation | Report the specific gap; do not invent a value, substitute UI automation or silently omit a required result |
 | Uncertain mutation/export outcome | Query the original operation, independently reread/reconcile; never replay or Undo blindly |
 
@@ -54,10 +54,14 @@ Use the existing controller; do not scrape the mixer or create another bridge.
    comparison windows, units and reproducible `uv run --with` dependencies.
    Retain settings and evidence. Spectral overlap by itself never triggers an
    automatic cut.
-4. Build a phrase-level priority map: foreground, counterline, harmonic/rhythmic
-   support, bass foundation, intended blends and room. Inspect sources, dynamic
-   control laws, existing microphone perspective and processing before treating
-   a missing attack or timbral defect as a fader problem.
+4. Map foreground, counterline, support, bass, blends and room by motif across
+   the movement using the [motivic diagnosis](../score-realization/references/interpretation.md#diagnose-and-repair-a-motif-in-the-movement).
+   Use the reported passage as evidence, then check its repeats, doublings and
+   changed roles. Revise the section and phrase priorities in
+   `PERFORMANCE.md` before applying the balance. Derive any local change
+   from the motif's role and record how equivalent and changed-role returns
+   are treated. Inspect receiver behavior,
+   dynamics, microphone perspective and processing before choosing a mixer edit.
 5. Work in context: rough balance, justified pan/depth, phrase handoffs, then
    targeted EQ/dynamics only for demonstrated residual problems. Apply the
    smallest useful batch. Static native volume/pan uses:

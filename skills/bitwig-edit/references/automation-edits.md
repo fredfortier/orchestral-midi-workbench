@@ -20,6 +20,13 @@ dynamics and independent expression envelope before writing. CC11 is not a
 fixed-127 baseline by default, and its curve must not be derived mechanically
 from CC1. Preserve unsupported controls and unrelated histories.
 
+For a change to separated passages on one lane, bound the edit at each
+passage's entry and exit. Before writing, compare the resulting lane's
+effective values with the original in the gaps, including immediately before
+each onset and after each release. Include the held values and interpolated
+segments between stored points. Shared endpoints alone do not establish that
+the music between them retains its controller values.
+
 ## Draw sparse musical curves
 
 1. Read the existing source and align it with the sounding notes and relevant

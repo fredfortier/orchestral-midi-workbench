@@ -53,8 +53,10 @@ existing workspace + source + musical direction
    and return. Unsupported score format needs an explicit supported conversion
    path; intake of a PDF does not make it MusicXML.
 2. Read all relevant parts through the ending. Establish source instructions,
-   editorial choices and receiver adaptations separately. Before choosing
-   patches or programming articulation, [research and map the
+   editorial choices and receiver adaptations separately. For a reported
+   playing defect, first [revise the motivic direction](references/interpretation.md#diagnose-and-repair-a-motif-in-the-movement)
+   across its occurrences in `PERFORMANCE.md`. Before choosing patches or
+   programming articulation, [research and map the
    articulations](references/interpretation.md#research-and-map-articulations)
    in the requested scope. For each chosen variant, read the exact
    articulation's Conventional MIDI control map and stock dynamics and

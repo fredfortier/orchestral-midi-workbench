@@ -41,11 +41,24 @@ report the affected candidate and continue with the available ones.
 
 For a comparison, hold source notes, passage, receiver, mixer context, and
 export options fixed wherever they are outside the variable under test.
+For a proposed musical repair, take the criterion and occurrence group from
+the [motivic decision](../../score-realization/references/interpretation.md#diagnose-and-repair-a-motif-in-the-movement)
+in `PERFORMANCE.md`. Test the reported passage and a corresponding occurrence
+when present, plus a contrasting variant where the motif changes musical role.
+Check the ensemble handoff and section contour before transfer. Record which
+occurrence groups the evidence supports and which still need comparison under
+the same motivic entry. Keep a local trial linked to the whole-movement decision.
 Preserve native renders. Use an isolated stem for attack, decay, or a
 receiver claim, and the master for ensemble placement. Measure the original
 levels when gain is the question. Use separately labeled, level-matched copies
 to judge timbre or phrasing when loudness could bias the comparison. Report
 what was heard, what was measured, and the scope of each result.
+
+If an attack or transition varies between unchanged renders, repeat the
+baseline and the candidate with matched export settings. Compare the spread
+within each version before attributing a difference to articulation or
+expression. Verify the affected motif in the saved delivery render before
+qualifying a repeatability claim from a short audition.
 
 For a temporary comparison, restore the previous playing source and any
 temporary changes you made, then verify them. Apply a candidate only when the

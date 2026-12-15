@@ -16,15 +16,60 @@ to all parts. Identify connected line, separate attacks, repeated pulse, held
 harmony, entrances and cadences. Slurs, ties, sampled legato and portamento are
 different. Phrases cross barlines; do not reset legato, lyrics or dynamics there.
 
+## Diagnose and repair a motif in the movement
+
+Use a reported timestamp, measure or note to locate an example of the defect.
+Identify the motif, phrase or supporting figure by its musical function and by
+the features that make it recognizable, such as rhythm, contour, interval
+pattern or imitation. Describe how its attack, body, connection, release,
+dynamic direction or handoff fails in the texture. Read the neighboring voices
+and the approach to and exit from the gesture.
+
+Trace the motif through the movement before proposing the repair. Group literal
+repeats, transpositions, rhythmic or interval variants, octave and unison
+doublings, and returns in a different register or harmonic role. Give each
+group an explicit lead, counterline and support relationship. Check the actual
+recurrences and account for each group as affected, differently treated,
+already serving its role, or pending evidence. Follow written and performed
+repeats separately when comparing them. For a unique gesture, explain its
+function in the phrase and its relation to the surrounding material.
+
+Revise the motivic and phrase direction in `PERFORMANCE.md` before changing
+notes, controllers, receiver bindings or mixer values. Update the existing
+motivic entry or structural map linked from that document. State what the gesture
+should sound like, how its dynamic contour serves the section's arrival, which
+occurrences share a treatment, and what changes for each variant. Use the
+score, work-specific scholarship when applicable, and a score-aligned reference
+to ground the decision. Record the user's stated articulation or body default
+as a project direction and justify departures by notation and function. Give
+the score and performed locations for each group and an audible criterion for
+the change. Keep the shared musical instruction under one motif or phrase entry
+and attach each variant's treatment there. Link bounded edits and auditions back
+to that entry. If a change applies at only one occurrence, record the musical
+reason for the exception and the decision or open question for every related
+group. A diagnosis-only request can return the same structural findings without
+changing the project.
+
+Test a representative gesture and the voices that affect it. Verify a handoff
+or altered return where the role changes. Transfer the verified treatment only
+to the equivalent group, preserving the written markings and independent
+curves in each occurrence. When the group has separated entries, verify their
+[controller values between passages](../../bitwig-edit/references/automation-edits.md)
+before transfer. Verify the repair at the reported instance, representative
+recurrences and any changed-role boundary. Record the outcome for every
+occurrence group and verify section contrast against the full-movement hierarchy.
+If the audition changes the diagnosis, update the shared direction and the
+affected variants before another trial. A failed check at one return can reveal
+a different orchestral role or a limit in the shared treatment.
+
 ## Research and map articulations
 
 For a written trill, follow the [sampled trill procedure](trills.md) for
 instrument-family discovery, exact note-trigger encoding, and playback checks.
 
-Complete this review before recommending an articulation patch or writing its
-routing or note changes. It applies to new and revised articulation decisions
-in proposals and realizations. Use it for the requested passage, part, clip or
-movement.
+Complete this review before recommending an articulation patch or encoding its
+routing or note changes. For revisions, start with the [motivic diagnosis and
+repair](#diagnose-and-repair-a-motif-in-the-movement).
 
 For MusicXML or MXL, require the [music21 intake inventory](../../score-intake/references/source-markings.md)
 near the top of PERFORMANCE.md. For an older project, fill it from the original

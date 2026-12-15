@@ -94,6 +94,20 @@ this section and its decisions/evidence; initially unfilled.]
 
 [Authored evidence, musicological citations with pages/sections, chosen reading.]
 
+### Motivic structure
+
+[Record or link the movement's motif and phrase map. Revise the affected entry
+before editing the arrangement. Describe the gesture's musical signature,
+function, the defect in the ensemble, and the intended attack, connection,
+release and contour. Ground the direction in the score and applicable reference
+evidence. Group related occurrences by their role in the phrase.]
+
+| Occurrence group | Score and performed locations | Shared instruction or variant and musical reason | Executable scope, audible criterion and verification |
+| --- | --- | --- | --- |
+
+[Account for each group, including those already serving their role and those
+awaiting evidence. Link the edits and audition results to the same entry.]
+
 ### Cue placement evidence
 
 [Current note scope and mapping; proposed/verified/partial/stale; actual marker
