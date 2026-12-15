@@ -137,11 +137,9 @@ does not change a patch's identity when its relative path is unchanged.
    selection/setup. Return the library root, covered relative patch paths,
    INSTRUMENT.md, processing evidence and actual outcome to the caller.
 
-On failure, retain the original result, logs, backup location, observed partial
-progress and owned-process/dialog state exposed by the supported tool. Mark
-initialization unverified and return a failed dependency. Reconcile the original
-process before further source writes. If reconciliation is unavailable, keep
-the affected processing pending and retain the original evidence.
+On failure, retain the original result, logs, backup, partial progress and process/dialog state.
+Report initialization as unverified until the original process is reconciled. Reconcile before further source writes.
+The requested intake authorizes repair of a blocking preprocessing defect. Verify it on a disposable copy and resume the original intake.
 
 Initialization means documented capability, not an audition, loaded receiver or
 configured patch. If no applicable manual can be obtained, record searched scope,

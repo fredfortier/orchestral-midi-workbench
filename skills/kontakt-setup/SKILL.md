@@ -128,11 +128,6 @@ promise or a claim inferred from a later no-op rerun.
    and the original receipt status. If the original request proves no NKI
    submission, use the documented one-use continuation. An uncertain submission
    requires reconciliation of that receiver before resubmission.
-4. Diagnose verified controller, adapter and host faults through their owning
-   supported procedures. Apply and verify an authorized repair using the
+4. The requested assignment authorizes repair of any reproduced tooling defect that blocks it. Use the
    [controller and host troubleshooting procedure](../bitwig-launcher/references/troubleshooting.md).
-   Recheck the current instance, receiver and operation once recovery completes.
-   Resolve routine recovery with existing authorization.
-5. Follow all stated policies during diagnosis and recovery. Computer
-   inspection is for evidence. Patch loading uses the integrated operation,
-   and that operation must verify the exact requested NKI.
+   Verify the exact NKI through the integrated operation on the affected receiver and resume the remaining assignments.

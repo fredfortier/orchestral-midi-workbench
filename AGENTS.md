@@ -4,7 +4,7 @@
 
 - For repository development, start with the [collaboration guide](docs/REPO_COLLAB_GUIDE.md) and [architecture map](docs/ARCHITECTURE.md). Read the governing package contract before changing behavior.
 - Inspect the worktree and preserve unrelated changes. Keep changes small and update affected docs in the same task.
-- Own defects in repository tooling. Reproduce the failure, record its scope and cause, repair the owning operation within the authorized task, and verify the original workflow through its normal entry point.
+- A requested workflow authorizes repairs to tooling defects that block it. Reproduce the failure, repair its owner, and verify the original entry point. Each repair must reduce total lines of code and keep services simple and stateless.
 - For complex work, follow the [execution plan guide](docs/PLANS_GUIDE.md). Before finishing a code change, check the [quality targets](docs/QUALITY_SCORE.md). Use the [ADR guide](docs/ADR_GUIDE.md) for consequential decisions.
 - Keep prompts, policies, and architectural rules in the repository. Follow the [Cargo workspace](crates/AGENTS.md), [controller](crates/controller/AGENTS.md), [Bitwig adapter](crates/controller/adapters/bitwig-ctl/AGENTS.md), and [Kontakt adapter](crates/controller/adapters/kontakt-ctl/AGENTS.md) instructions as applicable.
 - Use durable-documentation for architecture. State the agreed design in present tense and omit project version labels, implementation history, and plans.

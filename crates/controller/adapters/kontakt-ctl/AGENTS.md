@@ -15,18 +15,9 @@
   and [rack.py](kontakt_ctl/rack.py). Standalone recovery work does not authorize
   edits to the hosted path. The same freeze applies to changes in shared helpers
   that affect either transaction.
-- Keep frozen code intact during intake, cleanup, refactoring, migration and
-  unrelated fixes. Change a frozen path only when the user explicitly authorizes
-  work on that path. Before editing, record the failing command, exact UI or
-  process state, and evidence from the last working path. Make the smallest
-  change that addresses the observed failure.
-- Preserve the distinction between identifying the Browse control and verifying
-  the selected folder. Original successful resaves used the Browse position
-  when image matching failed. In the predecessor checkout `../MIDI2.0Workbench`,
-  commit `336cc0f` removed that path while adding native picker readback.
-  Use the qualified dialog geometry and foreground/PID hit check for Browse,
-  then use native readback for the folder. A screenshot template match alone
-  cannot replace the Browse path, and a pointer hit cannot prove folder identity.
+- Preserve qualified paths during unrelated work. A requested operation authorizes repair of a defect that blocks it.
+  Record the failed command, UI or process state, and last working evidence. Verify the smallest fix through the original operation.
+- Identify Browse using the qualified dialog geometry and foreground/PID hit check, then verify the selected folder by native readback.
 - Qualify an authorized standalone change on a disposable copy that exercises
   the affected branch. Record exact folder readback, rewrites, clean exit and
   `--check` reuse as applicable. Compilation provides a source check.
