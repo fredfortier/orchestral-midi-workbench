@@ -38,6 +38,9 @@ settling passages such as *simile* continuations or shared-staff instrument
 labels. Inspection exposes the text without inferring those passage boundaries.
 `--policy` is optional. For example,
 `{"default_tempo":56}` sets quarter notes per minute for a score lacking tempo.
+Set `{"diatonic_ornaments":true}` to derive implicit upper and lower
+auxiliaries from the current staff's traditional written key signature.
+Explicit `trill-step` and ornament accidentals retain their playback meaning.
 
 | `plan.json` field | Use |
 | --- | --- |

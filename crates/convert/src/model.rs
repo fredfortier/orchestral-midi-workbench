@@ -241,6 +241,7 @@ pub struct RenderingPolicy {
     pub grace_share: Rational,
     pub transient_span: Rational,
     pub arpeggio_span: Rational,
+    pub diatonic_ornaments: bool,
 }
 impl Default for RenderingPolicy {
     fn default() -> Self {
@@ -253,6 +254,7 @@ impl Default for RenderingPolicy {
             grace_share: Rational::new(1, 8),
             transient_span: Rational::new(1, 8),
             arpeggio_span: Rational::new(1, 8),
+            diatonic_ornaments: false,
         }
     }
 }

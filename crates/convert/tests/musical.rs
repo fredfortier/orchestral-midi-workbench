@@ -119,6 +119,32 @@ fn trill_defaults_are_an_independent_timed_oracle() {
 }
 
 #[test]
+fn diatonic_ornaments_use_written_key_and_preserve_explicit_playback() {
+    let body = format!(
+        "<measure number=\"1\"><attributes><key><fifths>1</fifths></key></attributes>{}</measure><measure number=\"2\">{}{}</measure>",
+        note(
+            "E",
+            "<notations><ornaments><trill-mark/></ornaments></notations>"
+        ),
+        note("B", "<notations><ornaments><turn/></ornaments></notations>"),
+        note(
+            "B",
+            "<notations><ornaments><trill-mark trill-step=\"whole\"/></ornaments></notations>"
+        )
+    );
+    let policy = RenderingPolicy {
+        diatonic_ornaments: true,
+        ..RenderingPolicy::default()
+    };
+    let result = convert::xml_to_midi2(&score(&body), &policy).unwrap();
+    let decoded = clip::decode(&result.clip, Some(&result.companion.dictionary)).unwrap();
+    assert_eq!(
+        decoded.notes.iter().map(|n| n.key).collect::<Vec<_>>(),
+        [66, 64, 66, 64, 72, 71, 69, 71, 73, 71, 73, 71]
+    );
+}
+
+#[test]
 fn implicit_instrument_notes_use_the_default_instruments_declared_port() {
     let input = r#"<score-partwise version="4.0"><part-list>
       <score-part id="P1"><part-name>Oboe</part-name><score-instrument id="I1"><instrument-name>Oboe</instrument-name></score-instrument><midi-device id="I1" port="1"/><midi-instrument id="I1"><midi-channel>3</midi-channel></midi-instrument></score-part>

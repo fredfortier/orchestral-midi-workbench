@@ -176,7 +176,7 @@ Event       = {time, order, words: UMP u32[]}
 | N12 | Explicit unmeasured type (normally value 0), or single tremolo with value 0 → `12/0`. Paired start/stop is checked first, including zero marks. Measured tremolo retains rate/count and needs a matching sample binding or timed repeated notes. |
 | N13 | Double-tongue → retain native production in the note descriptor. Do not trigger two attacks per written note merely from tonguing technique. Explicit two-repeat sound requests use `12/4`. |
 | N14 | Triple-tongue → retain native production; explicit three-repeat sound requests use `12/5`, with the same distinction. |
-| N15 | Trill mark/span → resolve principal/auxiliary sounding pitches, starting member, terminal turn and timing. Semitone/whole-tone and main/upper-first select `13/0..3`. Explicit accidental marks and trill-step determine the auxiliary. Pinned XSD defaults apply where absent; do not claim the implementation derives a diatonic auxiliary from key signatures. |
+| N15 | Trill mark/span → resolve principal/auxiliary sounding pitches, starting member, terminal turn and timing. Semitone/whole-tone and main/upper-first select `13/0..3`. Explicit accidental marks and trill-step determine the auxiliary. The default uses the MusicXML playback interval. A diatonic rendering policy uses adjacent written steps from the active traditional staff key, with natural steps where the key is absent. |
 | N16 | Named two-pitch sample request spanning 3..12 semitones → `13/4..D`; starting member is additional information. Native paired-note tremolo receives a diagnostic. |
 | N17 | harmonic/natural → `14/0`, with separately resolved sounding/base/touching pitch. |
 | N18 | harmonic/artificial → `14/1`, same pitch obligation. |

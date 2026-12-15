@@ -1552,13 +1552,9 @@ pub fn read(bytes: &[u8], policy: &RenderingPolicy) -> Result<(String, Performan
                             }
                         }
                         articulation.validate()?;
-                        let mut standard_facets = descriptor.take().unwrap_or_else(|| Descriptor {
-                            technique: rules::by_coordinate(articulation.at, articulation.subclass)
-                                .expect("validated articulation")
-                                .id
-                                .into(),
-                            ..Descriptor::default()
-                        });
+                        let mut standard_facets = descriptor
+                            .take()
+                            .unwrap_or_else(|| articulation_descriptor(articulation));
                         if has_scoped_remarks {
                             standard_facets.qualifiers.entry(crate::remarks::CONTEXT.into()).or_insert_with(||serde_json::json!({"voice":voice,"staff":text(element_node,"staff").unwrap_or("1")}));
                         }
@@ -2148,7 +2144,13 @@ pub fn read(bytes: &[u8], policy: &RenderingPolicy) -> Result<(String, Performan
                 "inherited explicitly named trill; numbered source span",
             );
         }
-        realized.extend(realize_pattern(note, pattern_node, node, &mut out.report)?);
+        realized.extend(realize_pattern(
+            note,
+            pattern_node,
+            node,
+            policy.diatonic_ornaments,
+            &mut out.report,
+        )?);
     }
     out.notes = realized;
     realize_arpeggios(&mut out, &note_nodes, policy)?;
@@ -2319,50 +2321,45 @@ fn trill_sources<'a>(root: Node<'a, 'a>) -> BTreeMap<usize, Node<'a, 'a>> {
     let mut named = BTreeMap::new();
     let mut sources = BTreeMap::new();
     for (index, &note) in notes.iter().enumerate() {
-        let part = note
-            .ancestors()
-            .find(|n| n.has_tag_name("part"))
-            .and_then(|n| n.attribute("id"))
-            .unwrap_or("");
+        let part = source_part(note);
         let has_trill = note.descendants().any(|n| n.has_tag_name("trill-mark"));
         if has_trill {
             named.insert(part, note);
         }
         for line in note.descendants().filter(|n| n.has_tag_name("wavy-line")) {
             let key = (part, line.attribute("number").unwrap_or("1"));
-            let kind = line.attribute("type").unwrap_or("");
-            if kind == "start" {
-                let origin = if has_trill {
-                    Some(note)
-                } else {
-                    active
-                        .get(&key)
-                        .map(|(_, n)| *n)
-                        .or_else(|| named.get(part).copied())
-                };
-                if let Some(origin) = origin {
-                    active.insert(key, (index, origin));
-                    sources.insert(note.range().start, origin);
+            match line.attribute("type") {
+                Some("start") => {
+                    let origin = has_trill
+                        .then_some(note)
+                        .or_else(|| active.get(&key).map(|(_, n)| *n))
+                        .or_else(|| named.get(part).copied());
+                    if let Some(origin) = origin {
+                        active.insert(key, (index, origin));
+                        sources.insert(note.range().start, origin);
+                    }
                 }
-            } else if let Some(&(start, origin)) = active.get(&key) {
-                if kind == "continue" {
-                    sources.insert(note.range().start, origin);
+                Some("continue") => {
+                    if let Some(&(_, origin)) = active.get(&key) {
+                        sources.insert(note.range().start, origin);
+                    }
                 }
-                if kind == "stop" {
+                Some("stop") => {
+                    let Some((start, origin)) = active.remove(&key) else {
+                        continue;
+                    };
                     let voice = text(origin, "voice").unwrap_or("1");
                     let staff = text(origin, "staff").unwrap_or("1");
                     for &between in &notes[start..index] {
-                        if between
-                            .ancestors()
-                            .any(|n| n.has_tag_name("part") && n.attribute("id") == Some(part))
+                        if source_part(between) == part
                             && text(between, "voice").unwrap_or("1") == voice
                             && text(between, "staff").unwrap_or("1") == staff
                         {
                             sources.insert(between.range().start, origin);
                         }
                     }
-                    active.remove(&key);
                 }
+                _ => {}
             }
         }
     }
@@ -2854,17 +2851,15 @@ fn occurrences(measures: &[Measure<'_>]) -> Result<Vec<(usize, u32, Rational, Ra
     }
     Ok(out)
 }
+const PITCH_STEPS: &str = "CDEFGAB";
+fn step_index(step: &str) -> Result<usize> {
+    PITCH_STEPS
+        .find(step)
+        .filter(|_| step.len() == 1)
+        .ok_or_else(|| err("invalid pitch step"))
+}
 fn read_pitch(p: Node<'_, '_>) -> Result<Rational> {
-    let semitone = match text(p, "step").unwrap_or("") {
-        "C" => 0,
-        "D" => 2,
-        "E" => 4,
-        "F" => 5,
-        "G" => 7,
-        "A" => 9,
-        "B" => 11,
-        _ => return Err(err("invalid pitch step")),
-    };
+    let semitone = [0, 2, 4, 5, 7, 9, 11][step_index(text(p, "step").unwrap_or(""))?];
     let octave = number(p, "octave", integer(4))?;
     Ok((octave + integer(1)) * integer(12) + integer(semitone) + number(p, "alter", zero())?)
 }
@@ -3522,13 +3517,9 @@ fn realize_dynamics(
                 ))
             })
             .collect::<Result<Vec<_>>>()?;
-        let descriptor = n.descriptor.get_or_insert_with(|| Descriptor {
-            technique: rules::by_coordinate(n.articulation.at, n.articulation.subclass)
-                .expect("validated category")
-                .id
-                .into(),
-            ..Descriptor::default()
-        });
+        let descriptor = n
+            .descriptor
+            .get_or_insert_with(|| articulation_descriptor(n.articulation));
         descriptor.qualifiers.insert(
             crate::extension::DYNAMIC_CURVE.into(),
             serde_json::to_value(curve).expect("curve JSON"),
@@ -3542,6 +3533,103 @@ fn realize_dynamics(
     Ok(())
 }
 
+fn articulation_descriptor(articulation: Articulation) -> Descriptor {
+    Descriptor {
+        technique: rules::by_coordinate(articulation.at, articulation.subclass)
+            .expect("validated articulation")
+            .id
+            .into(),
+        ..Descriptor::default()
+    }
+}
+
+// Walk written order, so repeats reuse the key at the same source note.
+fn written_key<'a>(note: Node<'a, 'a>) -> Option<Node<'a, 'a>> {
+    let staff = text(note, "staff").unwrap_or("1");
+    let earlier_measures = note.parent()?.prev_siblings().skip(1);
+    note.prev_siblings()
+        .chain(
+            earlier_measures
+                .filter_map(|m| m.last_child())
+                .flat_map(|n| n.prev_siblings()),
+        )
+        .filter(|n| n.has_tag_name("attributes"))
+        .filter_map(|n| n.last_child())
+        .flat_map(|n| n.prev_siblings())
+        .find(|n| n.has_tag_name("key") && n.attribute("number").is_none_or(|s| s == staff))
+}
+
+fn ornament_neighbors(
+    pattern: Node<'_, '_>,
+    note: Node<'_, '_>,
+    sounding: Rational,
+    diatonic: bool,
+) -> Result<[Rational; 2]> {
+    let interval = match pattern.attribute("trill-step") {
+        Some("half") => Some(integer(1)),
+        Some("whole") => Some(integer(2)),
+        Some("unison") => Some(zero()),
+        None => (!diatonic).then(|| integer(2)),
+        _ => return Err(err("unknown trill-step")),
+    };
+    let key = if interval.is_none() {
+        written_key(note)
+    } else {
+        None
+    };
+    let [upper, lower] = [false, true].map(|below| {
+        let sign = if below { -1 } else { 1 };
+        let mark = pattern
+            .parent()
+            .into_iter()
+            .flat_map(|ornaments| ornaments.children())
+            .filter(|n| n.has_tag_name("accidental-mark"))
+            .rfind(|n| (n.attribute("placement") == Some("below")) == below);
+        if let (None, Some(interval)) = (mark, interval) {
+            return Ok(sounding + integer(sign) * interval);
+        }
+        let pitch = child(note, "pitch").ok_or_else(|| err("ornament without a pitched source"))?;
+        let principal = text(pitch, "step").unwrap_or("");
+        let index = step_index(principal)?;
+        let adjacent = char::from(PITCH_STEPS.as_bytes()[(index + if below { 6 } else { 1 }) % 7]);
+        let narrow = if below { ["C", "F"] } else { ["E", "B"] };
+        let distance = if narrow.contains(&principal) { 1 } else { 2 };
+        let alteration = if let Some(mark) = mark {
+            match mark.text().unwrap_or("") {
+                "natural" => zero(),
+                "sharp" => integer(1),
+                "flat" => integer(-1),
+                "double-sharp" | "sharp-sharp" => integer(2),
+                "flat-flat" => integer(-2),
+                "quarter-sharp" => Rational::new(1, 2),
+                "quarter-flat" => Rational::new(-1, 2),
+                "three-quarters-sharp" => Rational::new(3, 2),
+                "three-quarters-flat" => Rational::new(-3, 2),
+                _ => {
+                    return Err(Diagnostic::new(
+                        "E_ORNAMENT_ACCIDENTAL",
+                        "ornament accidental needs an exact pitch binding",
+                    ));
+                }
+            }
+        } else {
+            key.map_or_else(|| Ok(zero()), |key| key_alteration(key, adjacent))?
+        };
+        Ok(sounding - number(pitch, "alter", zero())? + integer(sign * distance) + alteration)
+    });
+    Ok([upper?, lower?])
+}
+
+fn key_alteration(key: Node<'_, '_>, step: char) -> Result<Rational> {
+    let fifths = text(key, "fifths")
+        .and_then(|value| value.parse::<i64>().ok())
+        .ok_or_else(|| err("diatonic ornament needs a traditional key or explicit interval"))?;
+    let order = if fifths < 0 { "BEADGCF" } else { "FCGDAEB" };
+    let count = fifths.unsigned_abs();
+    let extra = order.find(step).is_some_and(|i| (i as u64) < count % 7);
+    Ok(integer(fifths / 7 + fifths.signum() * i64::from(extra)))
+}
+
 /// Exact ornament attacks; descriptors state that the pattern is already expanded,
 /// so a receiver must not select a sampled pattern and play it a second time.
 #[allow(
@@ -3552,19 +3640,20 @@ fn realize_pattern(
     mut note: Note,
     element_node: Node<'_, '_>,
     source_node: Node<'_, '_>,
+    diatonic: bool,
     report: &mut crate::model::Report,
 ) -> Result<Vec<Note>> {
     let pattern = element_node.descendants().find(|n| {
-        [
-            "trill-mark",
-            "shake",
-            "mordent",
-            "inverted-mordent",
-            "turn",
-            "inverted-turn",
-            "tremolo",
-        ]
-        .contains(&n.tag_name().name())
+        matches!(
+            n.tag_name().name(),
+            "trill-mark"
+                | "shake"
+                | "mordent"
+                | "inverted-mordent"
+                | "turn"
+                | "inverted-turn"
+                | "tremolo"
+        )
     });
     let Some(pattern) = pattern else {
         return Ok(vec![note]);
@@ -3635,16 +3724,11 @@ fn realize_pattern(
                 "measured tremolo does not fit exact span",
             ));
         }
-        (
-            (0..count.to_integer())
-                .map(|i| pulse * integer(i) / span)
-                .collect::<Vec<_>>(),
-            vec![
-                note.pitch;
-                usize::try_from(count.to_integer())
-                    .map_err(|_| err("ornament count out of range"))?
-            ],
-        )
+        let positions: Vec<_> = (0..count.to_integer())
+            .map(|i| pulse * integer(i) / span)
+            .collect();
+        let pitches = vec![note.pitch; positions.len()];
+        (positions, pitches)
     } else {
         let mordent = kind.contains("mordent") || kind == "shake";
         let count = attr_number(pattern, "beats", integer(if mordent { 3 } else { 4 }))?;
@@ -3654,8 +3738,7 @@ fn realize_pattern(
                 "ornament needs integral count 3..256 or an authored schedule",
             ));
         }
-        let count =
-            usize::try_from(count.to_integer()).map_err(|_| err("ornament count out of range"))?;
+        let count = count.to_integer();
         let second = attr_number(
             pattern,
             "second-beat",
@@ -3669,105 +3752,30 @@ fn realize_pattern(
                 "invalid ornament landing percentages",
             ));
         }
-        let mut positions = vec![zero(), second];
-        for i in 2..count {
-            positions.push(
-                second
-                    + (last - second)
-                        * Rational::new(
-                            i64::try_from(i - 1).expect("bounded ornament count"),
-                            i64::try_from(count - 2).expect("bounded ornament count"),
-                        ),
-            );
-        }
-        let step = match pattern.attribute("trill-step").unwrap_or("whole") {
-            "half" => integer(1),
-            "whole" => integer(2),
-            "unison" => zero(),
-            _ => return Err(err("unknown trill-step")),
-        };
-        let mut upper = note.pitch + step;
-        let mut lower = note.pitch - step;
-        for accidental in element_node.descendants().filter(|n| {
-            n.has_tag_name("accidental-mark")
-                && n.parent().is_some_and(|p| p.has_tag_name("ornaments"))
-        }) {
-            let alteration = match accidental.text().unwrap_or("") {
-                "natural" => zero(),
-                "sharp" => integer(1),
-                "flat" => integer(-1),
-                "double-sharp" | "sharp-sharp" => integer(2),
-                "flat-flat" => integer(-2),
-                "quarter-sharp" => Rational::new(1, 2),
-                "quarter-flat" => Rational::new(-1, 2),
-                "three-quarters-sharp" => Rational::new(3, 2),
-                "three-quarters-flat" => Rational::new(-3, 2),
-                _ => {
-                    return Err(Diagnostic::new(
-                        "E_ORNAMENT_ACCIDENTAL",
-                        "ornament accidental needs an exact pitch binding",
-                    ));
-                }
-            };
-            let pitch = child(source_node, "pitch")
-                .ok_or_else(|| err("ornament without a pitched source"))?;
-            let natural = read_pitch(pitch)? - number(pitch, "alter", zero())?;
-            let transposition = note.pitch - read_pitch(pitch)?;
-            let below = accidental.attribute("placement") == Some("below");
-            let distance = if below {
-                if matches!(text(pitch, "step"), Some("C" | "F")) {
-                    1
-                } else {
-                    2
-                }
-            } else if matches!(text(pitch, "step"), Some("E" | "B")) {
-                1
-            } else {
-                2
-            };
-            let target = natural
-                + integer(if below { -distance } else { distance })
-                + alteration
-                + transposition;
-            if below {
-                lower = target;
-            } else {
-                upper = target;
-            }
-        }
-        let pitches = if kind == "turn" || kind == "inverted-turn" {
-            (0..count)
-                .map(|i| {
-                    if i % 2 == 1 {
-                        note.pitch
-                    } else if (i == 0) ^ (kind == "inverted-turn") {
-                        upper
-                    } else {
-                        lower
-                    }
-                })
-                .collect()
+        let positions = std::iter::once(zero())
+            .chain((0..count - 1).map(|i| second + (last - second) * Rational::new(i, count - 2)))
+            .collect();
+        let [upper, lower] = ornament_neighbors(pattern, source_node, note.pitch, diatonic)?;
+        let start =
+            pattern
+                .attribute("start-note")
+                .unwrap_or(if mordent { "main" } else { "upper" });
+        let principal = note.pitch;
+        let auxiliary = if start == "below" || kind == "mordent" && start != "upper" {
+            lower
         } else {
-            let start =
-                pattern
-                    .attribute("start-note")
-                    .unwrap_or(if mordent { "main" } else { "upper" });
-            let start_main = start == "main";
-            let aux = if start == "below" || kind == "mordent" && start != "upper" {
-                lower
-            } else {
-                upper
-            };
-            (0..count)
-                .map(|i| {
-                    if (i % 2 == 0) == start_main {
-                        note.pitch
-                    } else {
-                        aux
-                    }
-                })
-                .collect()
+            upper
         };
+        let (first, tail) = match kind {
+            "turn" => (upper, [principal, lower]),
+            "inverted-turn" => (lower, [principal, upper]),
+            _ if start == "main" => (principal, [auxiliary, principal]),
+            _ => (auxiliary, [principal, auxiliary]),
+        };
+        let pitches = std::iter::once(first)
+            .chain(tail.into_iter().cycle())
+            .take(usize::try_from(count).expect("bounded ornament count"))
+            .collect();
         (positions, pitches)
     };
     let mut out = Vec::with_capacity(positions.len());
@@ -3779,13 +3787,10 @@ fn realize_pattern(
             .map_or(note.end, |p| note.onset + span * p);
         n.pitch = pitch;
         n.key = u8::try_from(round(pitch).clamp(0, 127)).expect("clamped key");
-        let mut descriptor = n.descriptor.take().unwrap_or_else(|| Descriptor {
-            technique: rules::by_coordinate(n.articulation.at, n.articulation.subclass)
-                .expect("validated coordinate")
-                .id
-                .into(),
-            ..Descriptor::default()
-        });
+        let mut descriptor = n
+            .descriptor
+            .take()
+            .unwrap_or_else(|| articulation_descriptor(n.articulation));
         rules::consume_pattern(&mut n.articulation, &mut descriptor);
         descriptor.qualifiers.insert("urn:midi2workbench:expanded-pattern".into(),serde_json::json!({"kind":kind,"index":i,"count":positions.len(),"logicalDuration":span.to_string()}));
         n.descriptor = Some(descriptor);
