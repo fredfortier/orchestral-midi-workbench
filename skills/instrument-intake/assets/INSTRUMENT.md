@@ -93,8 +93,13 @@ the executable procedure remains in the intake reference.]
 
 ## Musical selection guidance and limitations
 
-[Evidence-supported differences among variants; ranges, transitions, dynamics,
-sampled patterns, diction limitations. Project choices belong in PERFORMANCE.md.]
+[Describe the musical function of each installed patch family and differences
+among its variants. Explain the attack, sustained body, transition and release
+where they affect selection. Identify differences in recorded layers, range,
+required triggers, sample timing and expression. Link each material capability
+claim to the exact manual section, installed path or controlled observation.
+Attribute supplementary forum reports and state their scope and limits.
+Project choices belong in PERFORMANCE.md.]
 
 ## Verification status
 

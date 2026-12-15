@@ -41,13 +41,19 @@ does not change a patch's identity when its relative path is unchanged.
    snippets. On an already documented matching edition, reuse retained sources;
    research only missing/stale material. Forum claims remain attributed reports,
    not normative patch behavior. Prefer official sources when claims conflict.
-3. Use [the template](assets/INSTRUMENT.md). Make the catalogue cover the actual
-   library inventory, grouping identical documented behavior only when each exact
-   NKI remains identifiable. If initialization is scoped to a subset, declare
-   coverage and unreviewed files explicitly; do not label them usable implicitly.
-   Translate abbreviations into conventional musical terms using evidence.
-   Unknown behavior stays unknown; filenames alone do not prove true legato,
-   range, dynamics layers or switching behavior.
+3. Use [the template](assets/INSTRUMENT.md). For a whole-library review, reconcile
+   the exact installed NKI inventory with the patch families and variants in
+   the applicable manual. Keep paths separately identifiable when grouping.
+   State any narrower scope. Explain each category in musical terms: how the
+   attack, sustained body, connection and release differ, what makes a variant
+   useful, and which ranges, layers, trigger rules or time settings constrain
+   it. A name alone gives no playback evidence.
+   Put the manual section or exact catalogue entry beside each material claim.
+   Keep documented behavior, local measurements and attributed user reports
+   distinct. When supplementary forum research is requested or can clarify
+   an unresolved behavior, read the actual discussion, including corrections,
+   and record the edition, reported conditions and limits. Treat forum
+   settings as hypotheses until verified on the exact patch.
    For covered Syllabuilder patches, follow [document syllables](../kontakt-syllable-builder/references/document-syllables.md),
    merge each exact patch's vocabulary and sequencing evidence into INSTRUMENT.md,
    then resume here. This documentation route does not load or customize patches.
