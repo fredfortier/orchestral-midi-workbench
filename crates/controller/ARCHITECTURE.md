@@ -199,7 +199,9 @@ present when the native context identifies it. For a shared source with no
 resolved placement, retain the source identity and require placement resolution
 for occurrence-specific work. Structural members are plain paths. Reuse the
 same path resolver and selection reader in project overview and selection-only
-reads. Selection observation does not imply write support for every member kind.
+reads. Resolve a selected member's owning channel through its qualified track
+path before inspecting note or automation lanes.
+Selection observation does not imply write support for every member kind.
 
 Empty object paths clear the active supported selection. Readback distinguishes
 membership, primary, active editor and object/time mode; unsupported membership

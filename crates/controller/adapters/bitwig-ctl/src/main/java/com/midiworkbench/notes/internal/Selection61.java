@@ -179,15 +179,19 @@ desired.add(target);expected.add(pathFor(target));
         Object track=Reflection.call(target,"EwU",new Class<?>[]{Class.class},type("com.bitwig.flt.document.core.master.kkr"));
         if(track==null)throw new IllegalArgumentException("Unsupported native selection member: "+target.getClass().getName());
         ObjectNode owner=ProjectAddress61.nativeTrackPath(document,track);
-        if(target==value(track,"main_note_clip_lane"))return owner;
+        JsonNode elements=owner.required("elements");
+        JsonNode ownerElement=elements.get(elements.size()-1);
+        Object resolved=ProjectAddress61.resolveNative(owner,document,document.getClass().getClassLoader());
+        Object channel=ownerElement.required("kind").asText().equals("group")?call(resolved,"DQP"):resolved;
+        if(target==value(channel,"main_note_clip_lane"))return owner;
         String targetId=id(target);
         if(type("UMj").isInstance(target)) {
             owner.withArray("elements").addObject().put("kind","clip").put("name",value(target,"displayed_title").toString()).put("nativeId",targetId);return owner;
         }
-        if(Entity61.automationLanes(track).contains(target)) {
+        if(Entity61.automationLanes(channel).contains(target)) {
             owner.withArray("elements").addObject().put("kind","automationLane").put("name",Entity61.laneName(target)).put("nativeId",targetId);return owner;
         }
-        String trackId=id(track);
+        String trackId=ownerElement.required("nativeId").asText();
         if(!knownPaths.containsKey(trackId))index(Wire.parse(new Entity61(document).read(owner)));
         JsonNode found=knownPaths.get(targetId);
         if(found==null)throw new IllegalArgumentException("Selected member is outside supported containment: "+target.getClass().getName());
