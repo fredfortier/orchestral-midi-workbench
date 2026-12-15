@@ -619,67 +619,65 @@ pub fn read(bytes: &[u8], policy: &RenderingPolicy) -> Result<(String, Performan
         let score_part = root
             .descendants()
             .find(|n| n.has_tag_name("score-part") && n.attribute("id") == Some(id));
-        let declared_channel = score_part
-            .and_then(|n| n.descendants().find(|n| n.has_tag_name("midi-channel")))
-            .and_then(|n| n.text())
-            .and_then(|s| s.parse::<u8>().ok());
-        let declared_port = score_part
-            .and_then(|n| {
-                n.descendants()
-                    .find(|n| n.has_tag_name("midi-device") && n.attribute("id").is_none())
-            })
-            .and_then(|n| n.attribute("port"))
-            .and_then(|s| s.parse::<u8>().ok());
-        let route = Route {
-            group: declared_port
-                .map_or(u8::try_from(index / 16).expect("bounded part count"), |p| {
-                    p.saturating_sub(1)
-                }),
-            channel: declared_channel
-                .map_or(u8::try_from(index % 16).expect("channel remainder"), |c| {
-                    c.saturating_sub(1)
-                }),
-        };
-        if route.group > 15 || route.channel > 15 {
-            return Err(err("declared route out of range"));
-        }
-        if let Some(score_part) = score_part {
-            for instrument in score_part
-                .children()
+        let instruments = || {
+            score_part
+                .into_iter()
+                .flat_map(|part| part.children())
                 .filter(|n| n.has_tag_name("score-instrument") || n.has_tag_name("midi-instrument"))
-            {
-                if let Some(id) = instrument.attribute("id") {
-                    let channel = text(instrument, "midi-channel")
-                        .map(|v| v.parse::<u8>().map_err(|_| err("invalid MIDI channel")))
-                        .transpose()?
-                        .unwrap_or(route.channel + 1);
-                    if !(1..=16).contains(&channel) {
-                        return Err(err("MIDI channel outside 1..16"));
-                    }
-                    let port = score_part
-                        .children()
-                        .find(|n| n.has_tag_name("midi-device") && n.attribute("id") == Some(id))
-                        .and_then(|n| n.attribute("port"))
-                        .map(|v| v.parse::<u8>().map_err(|_| err("invalid MIDI port")))
-                        .transpose()?
-                        .unwrap_or(route.group + 1);
-                    if !(1..=16).contains(&port) {
-                        return Err(err("MIDI port outside 1..16"));
-                    }
-                    instrument_routes.insert(
-                        id.to_string(),
+        };
+        let primary = instruments()
+            .find(|n| n.has_tag_name("midi-instrument") && child(*n, "midi-channel").is_some())
+            .or_else(|| instruments().find(|n| n.has_tag_name("midi-instrument")))
+            .or_else(|| instruments().next());
+        let device_port = |id: Option<&str>| {
+            score_part?
+                .children()
+                .find(|n| n.has_tag_name("midi-device") && n.attribute("id") == id)?
+                .attribute("port")
+        };
+        let route_index = |text: Option<&str>, fallback, field| -> Result<u8> {
+            let Some(text) = text else {
+                return Ok(fallback);
+            };
+            let value = text
+                .parse::<u8>()
+                .map_err(|_| err(format!("invalid MIDI {field}")))?;
+            if !(1..=16).contains(&value) {
+                return Err(err(format!("MIDI {field} outside 1..16")));
+            }
+            Ok(value - 1)
+        };
+        let bind_route = |instrument: Option<Node<'_, '_>>, fallback: Route| -> Result<Route> {
+            let id = instrument.and_then(|n| n.attribute("id"));
+            let port = id
+                .and_then(|id| device_port(Some(id)))
+                .or_else(|| device_port(None));
+            let channel = instrument.and_then(|n| text(n, "midi-channel"));
+            Ok(Route {
+                group: route_index(port, fallback.group, "port")?,
+                channel: route_index(channel, fallback.channel, "channel")?,
+            })
+        };
+        let fallback = Route {
+            group: u8::try_from(index / 16).expect("bounded part count"),
+            channel: u8::try_from(index % 16).expect("channel remainder"),
+        };
+        let route = bind_route(primary, fallback)?;
+        for instrument in instruments() {
+            if let Some(id) = instrument.attribute("id") {
+                instrument_routes.insert(
+                    id.to_owned(),
+                    bind_route(
+                        Some(instrument),
                         Route {
-                            channel: channel - 1,
-                            group: port - 1,
+                            channel: route.channel,
+                            ..fallback
                         },
-                    );
-                }
+                    )?,
+                );
             }
         }
-        let part_routes = score_part
-            .into_iter()
-            .flat_map(|s| s.children())
-            .filter(|n| n.has_tag_name("score-instrument") || n.has_tag_name("midi-instrument"))
+        let part_routes = instruments()
             .filter_map(|n| n.attribute("id"))
             .filter_map(|id| instrument_routes.get(id).copied())
             .chain(std::iter::once(route))

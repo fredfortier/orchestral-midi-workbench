@@ -118,6 +118,47 @@ fn trill_defaults_are_an_independent_timed_oracle() {
     );
 }
 
+#[test]
+fn implicit_instrument_notes_use_the_default_instruments_declared_port() {
+    let input = r#"<score-partwise version="4.0"><part-list>
+      <score-part id="P1"><part-name>Oboe</part-name><score-instrument id="I1"><instrument-name>Oboe</instrument-name></score-instrument><midi-device id="I1" port="1"/><midi-instrument id="I1"><midi-channel>3</midi-channel></midi-instrument></score-part>
+      <score-part id="P2"><part-name>Violin</part-name><score-instrument id="I2"><instrument-name>Violin</instrument-name></score-instrument><score-instrument id="I3"><instrument-name>Viola</instrument-name></score-instrument><midi-device id="I2" port="2"/><midi-instrument id="I2"><midi-channel>3</midi-channel></midi-instrument></score-part>
+      </part-list><part id="P1"><measure number="1"><note><pitch><step>A</step><octave>4</octave></pitch><duration>1</duration></note></measure></part>
+      <part id="P2"><measure number="1"><note><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration></note><note><pitch><step>D</step><octave>5</octave></pitch><duration>1</duration><instrument id="I3"/></note></measure></part></score-partwise>"#;
+    let result = convert::xml_to_midi2(input.as_bytes(), &RenderingPolicy::default()).unwrap();
+    let decoded = clip::decode(&result.clip, Some(&result.companion.dictionary)).unwrap();
+    assert_eq!(
+        decoded
+            .notes
+            .iter()
+            .map(|n| (n.key, n.route))
+            .collect::<Vec<_>>(),
+        [
+            (
+                69,
+                Route {
+                    group: 0,
+                    channel: 2
+                }
+            ),
+            (
+                72,
+                Route {
+                    group: 1,
+                    channel: 2
+                }
+            ),
+            (
+                74,
+                Route {
+                    group: 0,
+                    channel: 2
+                }
+            )
+        ]
+    );
+}
+
 #[rstest]
 #[case(
     "recorded hotel mute",

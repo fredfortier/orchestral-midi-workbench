@@ -125,7 +125,9 @@ Event       = {time, order, words: UMP u32[]}
 - Piano damper/sostenuto/soft pedal uses CC64/66/67. At a pedal change release
   before pressing again. Keep pitch-pedals and percussion damping distinct.
   Resolve note/score instrument identities before mapping one-based MusicXML
-  program, bank and channel numbers to wire values. Require an explicit
+  program, bank and channel numbers to wire values. A note without an instrument
+  ID follows its part's default MIDI instrument, including that instrument's
+  device port when present. Require an explicit
   disposition for unsupported playback-bearing data.
 
 ## Articulation grammar
