@@ -20,8 +20,9 @@ render after rack preparation before opening the owned Load dialog. A failed
 dialog preflight that precedes filling or submitting the filename uses
 `NkiNotSubmitted`. Failures after that boundary retain their actual uncertainty.
 The owned Load dialog has a 75-second admission window. Window and process
-ownership checks apply throughout the wait. Confirmation covers the
-loader's observed dialog, render, and navigator state. Sample availability,
+ownership checks apply throughout the wait. After dialog closure, the loader
+waits for a stable changed frame with one instrument in the Navigator. It
+captures the rack and Navigator evidence from that frame. Sample availability,
 saved persistence, and audible behavior each require their own evidence.
 
 ## Process contract and verification

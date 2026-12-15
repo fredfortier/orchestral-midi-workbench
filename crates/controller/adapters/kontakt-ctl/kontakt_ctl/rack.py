@@ -122,7 +122,8 @@ def prepare_empty_rack(window, config):
     raise RuntimeError("Instrument removal unconfirmed; no NKI submitted, reconcile original operation")
 
 
-def verify_one_instrument(window):
-    image = _top(window)
-    if _rows(image) != 1 or _empty(image):
-        raise RuntimeError("Exact NKI load did not yield one Navigator instrument; do not replay")
+def has_one_instrument(image):
+    try:
+        return _rows(image) == 1 and not _empty(image)
+    except RuntimeError:
+        return False
