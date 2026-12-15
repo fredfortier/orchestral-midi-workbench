@@ -14,7 +14,7 @@
 
 - For any Bitwig operation, including adapter development and smoke tests, follow the [single-instance preflight](skills/bitwig-launcher/SKILL.md#single-instance-preflight). Reuse the running application across all displays and profiles. Xpra is prohibited.
 - Follow the [production project layout](skills/score-intake/references/project-layout.md#bitwig-project-layout) for saved projects, source scores, and evidence.
-- Keep live operations within the user's requested musical task. Verify edits in the current session. Closing, reopening, or switching the active project, and restarting Bitwig itself, require an explicit user request. An authorized tooling repair includes rebuilding and redeploying the Workbench listener and adapter when needed to verify the fix. Keep Bitwig and the active project open during redeployment.
+- The musical task authorizes opening and activating its project. Keep other projects open, verify live edits, and rebuild or redeploy the listener and adapter as needed for authorized repairs.
 
 ## Music-production routing
 
