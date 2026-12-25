@@ -1,6 +1,6 @@
 ---
 name: bitwig-launcher
-description: Reuse the running Bitwig Studio on Linux, or launch it when no instance exists. Apply the single-instance preflight to production, controller development and smoke tests.
+description: Reuse the running Bitwig Studio on Linux, launch on the main display by default, or use the requested private display. Apply the single-instance preflight to production, controller development and smoke tests.
 ---
 
 # Manage Bitwig Studio
@@ -17,39 +17,28 @@ and smoke tests. Xpra is prohibited.
    launch or host change. Launcher wrappers, splash screens, audio engines
    and plug-in hosts do not count as application instances.
 2. If one instance is running, verify its project through
-   `midi-bridge controller info` and use that instance. A different display,
+   `midi-bridge controller info` and reuse it by default. A different display,
    disposable project, fixture, listener port, extension build or wire version
    does not permit a second instance.
-3. If the running session cannot support the task, diagnose that session.
-   Closing, reopening or switching the active project, or restarting Bitwig
-   or its services, requires the user's explicit request for that action. When
-   the needed action is unauthorized or unavailable, finish independent work
-   and report the blocked live check.
+3. Open and activate the project required by the requested work, keeping other
+   projects open. Diagnose failures and use the recovery authorized by the task.
 4. If multiple application instances exist, pause live work until the conflict
    is resolved within the user's authorization. Stop only a specifically
    identified process when authorized.
-5. Launch only after verifying zero application instances. Launch normally by
-   default. Use the virtual-display procedure only when the user requests it.
+5. Launch only after verifying zero application instances. Use the normal
+   Bitwig launcher on the main display by default.
 
 Verify after launch that exactly one Bitwig application instance is running and
 that it is on the intended display. Launcher wrappers, splash screens, audio
 engines and plug-in hosts are not separate application instances.
 
-## Prepare once; reuse on subsequent calls
+## Managed display mode
 
-### Dedicated Sink for Managed Launches 
-
-Use a dedicated PipeWire sink and explicitly record its monitor when audio
-analysis is requested. Verify engine stream links and the exact sink/monitor IDs;
-do not change the user's default output device. A running engine or nonempty WAV
-does not establish correct routing, signal or musical fidelity.
-
-### Virtual Display Case
-
-Use an Xorg dummy display with a measured nonzero refresh rate. The prior
-Kontakt/DXVK experiment failed on Xvfb's zero-Hz mode. Bind managed processes to
-their exact PID/start identity and display. Never terminate Bitwig by process
-name or manipulate the user's desktop instance as a recovery shortcut.
+When the user requests a managed display, use [the managed display procedure](references/managed-display.md).
+From that point, direct all desktop discovery, screenshots, focus, and input
+exclusively to the managed display. Never attempt an action or an inventory
+against the main display in this mode. To move the session to the requested
+display, preserve open work and restart the identified instance through its owner.
 
 ## Ensure Controller Listener Service
 

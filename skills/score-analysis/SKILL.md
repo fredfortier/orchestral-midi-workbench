@@ -42,6 +42,7 @@ receiver behavior, historical correctness or artistic quality.
 
 | Musical question / language | Route and expected answer |
 | --- | --- |
+| “What musical figure is failing here, and where else does it occur?” | Follow the diagnostic portion of [motivic diagnosis](../score-realization/references/interpretation.md#diagnose-and-repair-a-motif-in-the-movement). Trace the figure and its variants in the score, identify what each voice is doing, and hand off the occurrence groups to the owner of the performance plan. |
 | “Did export lose notes?”, “wrong bar count”, “tiny note”, “ties or clipped fermata?”, “compare with source” | [Integrity](references/integrity.md): counts, boundaries and located discrepancies before theory |
 | “Too dense/thin?”, “who carries the texture?”, “tessitura”, “range”, “doubling”, “does the climax actually build?”, “orchestration overview” | [Register and texture](references/register-texture.md): weighted register, occupancy and concurrent-part timeline; no acoustic masking verdict |
 | “Is this line singable?”, “awkward leap”, “contour”, “stepwise motion”, “melodic peak” | [Melody](references/melody.md): one identified line, interval distribution and located leaps; range alone cannot prove playability |

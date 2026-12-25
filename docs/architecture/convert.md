@@ -2,7 +2,7 @@
 
 Convert owns the transformation between authored notation, performed values,
 portable MIDI 2.0 and reconstructed notation. Controller owns native capture
-and the [interpretation of Bitwig routing](controller.md#self-contained-midi2-export).
+and the [observation of Bitwig routing](../../crates/controller/ARCHITECTURE.md#self-contained-midi2-export).
 Project-specific musical choices and evidence belong to the score's production
 workspace.
 
@@ -13,10 +13,38 @@ MusicXML / MXL -> per-part score cursor + performed occurrences
                -> SMF2CLIP + embedded refinement dictionary
                   + optional companion/source for exact restoration or delivery
                                                            |
-Bitwig capture -> controller assembly -> self-contained .midi2
+Bitwig capture -> convert assembly -> self-contained .midi2
                                                            |
                                         validate -> reconstruct MusicXML / MXL
 ```
+
+## Compile a captured arrangement
+
+Convert reads the complete controller capture and checks the document receipt,
+Arranger extent and record ownership. It uses the same portable Performance
+model, route isolation, wire encoder and admission checks as score conversion.
+
+Bitwig's displayed channel 1 carries shared CC. Read observed stock Channel
+Filter → Channel Map and interpret slot names through the articulation vocabulary.
+Receiver-specific CC retains an independent UMP destination, and the routes
+remain grouped under one musical part. Interpret a documented mapping before
+treating a plug-in parameter as a MIDI controller. Unknown parameters and
+unsupported expression remain explicit musical residuals. Declared lyric
+command notes stay outside engraved pitch, and unaligned lyrics remain remarks.
+
+The track curve applies outside automation clips. A clip applies in its own
+half-open window, with later-starting clips taking precedence if they overlap.
+Evaluate the governing curve at the cut and at clip transitions. Retain HOLD
+jumps and sample continuous linear portions with a normalized value step no
+larger than 1/1024 before MIDI tick rounding. Report curvature and spread
+approximations. Native gain interpreted under M2-113 squared MIDI Volume uses
+`x^(3/2)`. Encode Quarter-note timing at the existing clip clock and use the
+observed native beat-to-seconds mapping for tempo.
+
+Conversion has no musical event or payload quota. One standard Clip File has
+16 UMP groups with 16 channels each. Exhaustion of independent or isolation
+routes is a file-format diagnostic. Every route needed by reconstruction belongs
+to one in-file musical part, with no external companion for a captured score.
 
 ## Performance grammar
 
@@ -97,7 +125,9 @@ Event       = {time, order, words: UMP u32[]}
 - Piano damper/sostenuto/soft pedal uses CC64/66/67. At a pedal change release
   before pressing again. Keep pitch-pedals and percussion damping distinct.
   Resolve note/score instrument identities before mapping one-based MusicXML
-  program, bank and channel numbers to wire values. Require an explicit
+  program, bank and channel numbers to wire values. A note without an instrument
+  ID follows its part's default MIDI instrument, including that instrument's
+  device port when present. Require an explicit
   disposition for unsupported playback-bearing data.
 
 ## Articulation grammar
@@ -146,7 +176,7 @@ Event       = {time, order, words: UMP u32[]}
 | N12 | Explicit unmeasured type (normally value 0), or single tremolo with value 0 → `12/0`. Paired start/stop is checked first, including zero marks. Measured tremolo retains rate/count and needs a matching sample binding or timed repeated notes. |
 | N13 | Double-tongue → retain native production in the note descriptor. Do not trigger two attacks per written note merely from tonguing technique. Explicit two-repeat sound requests use `12/4`. |
 | N14 | Triple-tongue → retain native production; explicit three-repeat sound requests use `12/5`, with the same distinction. |
-| N15 | Trill mark/span → resolve principal/auxiliary sounding pitches, starting member, terminal turn and timing. Semitone/whole-tone and main/upper-first select `13/0..3`. Explicit accidental marks and trill-step determine the auxiliary. Pinned XSD defaults apply where absent; do not claim the implementation derives a diatonic auxiliary from key signatures. |
+| N15 | Trill mark/span → resolve principal/auxiliary sounding pitches, starting member, terminal turn and timing. Semitone/whole-tone and main/upper-first select `13/0..3`. Explicit accidental marks and trill-step determine the auxiliary. The default uses the MusicXML playback interval. A diatonic rendering policy uses adjacent written steps from the active traditional staff key, with natural steps where the key is absent. |
 | N16 | Named two-pitch sample request spanning 3..12 semitones → `13/4..D`; starting member is additional information. Native paired-note tremolo receives a diagnostic. |
 | N17 | harmonic/natural → `14/0`, with separately resolved sounding/base/touching pitch. |
 | N18 | harmonic/artificial → `14/1`, same pitch obligation. |
@@ -254,7 +284,7 @@ SMF2CLIP | profile declarations* | DCS(0) + DCTPQ
   precede any DCS. Configuration and sequence use separate clocks. For exact
   score rendering take the LCM of rational time denominators and prefer an
   additional factor of 480 when the resulting TPQ fits u16. Reject unrepresentable
-  exact clocks. Bitwig capture applies its [separate quantization policy](controller.md#self-contained-midi2-export).
+  exact clocks. Bitwig capture applies its [separate quantization policy](../../crates/controller/ARCHITECTURE.md#self-contained-midi2-export).
 - Allocate a compatible route for the full audible, pedal and release lifetime.
   Same-pitch overlaps with independent per-note controls require independent
   addresses. Retain ending releases, pedal changes, channel state, mute
@@ -348,8 +378,9 @@ NoteSource   = source identity/route, source_velocity?, encoded route, onset/end
   when an adjacent companion describes a different performance.
 - Conversion resolves input and artifact identities before publication.
   Artifact destinations are distinct regular files or unused paths.
-  Input and output artifacts share a 64 MiB limit. Each artifact is staged
-  beside its destination. The companion is the
+  The MusicXML source parser bounds foreign XML and archive expansion.
+  Export capture and MIDI Clip Files carry no fixed artifact byte ceiling.
+  Each artifact is staged beside its destination. The companion is the
   completion marker for a score conversion, and consumers check its agreement
   with the clip before using the bundle.
 - [`rendition.rs`](../../crates/convert/src/rendition.rs) requires complete occupied-route coverage,
@@ -363,7 +394,7 @@ NoteSource   = source identity/route, source_velocity?, encoded route, onset/end
   tracks reserve displayed 1 for shared controls. A single-channel part may
   use 1 for both notes and controls. Preserve encoded UMP routes. Converging
   curves require agreement over complete histories. For native Filter/Map
-  settings use [the controller contract](controller.md#integrated-instruments).
+  settings use [the controller contract](../../crates/controller/ARCHITECTURE.md#integrated-instruments).
 - Cap tracks, instruments, slots and bindings at 256 each and settings at 128
   per owner. IDs use 1–128 ASCII letters/digits/dots/underscores/hyphens. Labels
   are nonempty and NUL-free with at most 256 UTF-8 bytes. Track names and

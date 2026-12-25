@@ -12,6 +12,9 @@ For a material cue change, pass the stable key if one exists, the musical event
 and performed occurrence, affected lines and their roles, the chosen treatment
 with its evidence, and the audible result to compare. Carry this in the
 requested proposal or in the existing interpretation sections.
+When the change responds to a musical defect, revise the shared template's
+motivic structure first. Link the cue to the affected figure and its recurrence
+groups using the [motivic diagnosis](../../score-realization/references/interpretation.md#diagnose-and-repair-a-motif-in-the-movement).
 
 ```markdown
 ## Interpretation and cue map

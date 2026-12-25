@@ -1,8 +1,16 @@
 # MusicXML and MIDI 2.0 converter
 
-`convert` validates MIDI 2.0 and converts between MusicXML/MXL and MIDI Clip Files.
+`convert` validates MIDI 2.0 and converts between MusicXML/MXL and MIDI Clip Files. It also compiles an Arranger capture to a self-contained Clip File.
 Run `cargo run --manifest-path crates/Cargo.toml -p musicxml-midi2-convert -- --help`
 from the repository root.
+
+## Compile an Arranger capture
+
+```sh
+convert capture.jsonl --to midi2 -o performance.midi2 --report assembly.json
+convert performance.midi2 --validate --report validation.json
+convert performance.midi2 --to mxl -o score.mxl --report notation.json
+```
 
 ## Prepare an orchestrated rendition
 
@@ -30,6 +38,9 @@ settling passages such as *simile* continuations or shared-staff instrument
 labels. Inspection exposes the text without inferring those passage boundaries.
 `--policy` is optional. For example,
 `{"default_tempo":56}` sets quarter notes per minute for a score lacking tempo.
+Set `{"diatonic_ornaments":true}` to derive implicit upper and lower
+auxiliaries from the current staff's traditional written key signature.
+Explicit `trill-step` and ornament accidentals retain their playback meaning.
 
 | `plan.json` field | Use |
 | --- | --- |

@@ -59,6 +59,9 @@ saved project + original score + user direction
    them back. Marker placement can precede Kontakt loading.
 6. Check every required musical effect against the documented capability, the
    PERFORMANCE.md anchors, the decoded curve or note data and native readback.
+   For each sung part, require both initialized, independently shaped CC1 and
+   CC11 lanes, exact-patch response on every active receiver, and readback of
+   routing and representative phrase playback.
    An unresolved effect keeps that scope pending. Save the intended project if
    the request includes saved delivery. Verify
    the file and affected native scope. Use a representative excerpt and the

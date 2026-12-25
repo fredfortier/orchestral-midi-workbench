@@ -41,13 +41,19 @@ does not change a patch's identity when its relative path is unchanged.
    snippets. On an already documented matching edition, reuse retained sources;
    research only missing/stale material. Forum claims remain attributed reports,
    not normative patch behavior. Prefer official sources when claims conflict.
-3. Use [the template](assets/INSTRUMENT.md). Make the catalogue cover the actual
-   library inventory, grouping identical documented behavior only when each exact
-   NKI remains identifiable. If initialization is scoped to a subset, declare
-   coverage and unreviewed files explicitly; do not label them usable implicitly.
-   Translate abbreviations into conventional musical terms using evidence.
-   Unknown behavior stays unknown; filenames alone do not prove true legato,
-   range, dynamics layers or switching behavior.
+3. Use [the template](assets/INSTRUMENT.md). For a whole-library review, reconcile
+   the exact installed NKI inventory with the patch families and variants in
+   the applicable manual. Keep paths separately identifiable when grouping.
+   State any narrower scope. Explain each category in musical terms: how the
+   attack, sustained body, connection and release differ, what makes a variant
+   useful, and which ranges, layers, trigger rules or time settings constrain
+   it. A name alone gives no playback evidence.
+   Put the manual section or exact catalogue entry beside each material claim.
+   Keep documented behavior, local measurements and attributed user reports
+   distinct. When supplementary forum research is requested or can clarify
+   an unresolved behavior, read the actual discussion, including corrections,
+   and record the edition, reported conditions and limits. Treat forum
+   settings as hypotheses until verified on the exact patch.
    For covered Syllabuilder patches, follow [document syllables](../kontakt-syllable-builder/references/document-syllables.md),
    merge each exact patch's vocabulary and sequencing evidence into INSTRUMENT.md,
    then resume here. This documentation route does not load or customize patches.
@@ -61,8 +67,9 @@ does not change a patch's identity when its relative path is unchanged.
    INSTRUMENT.md before handing it to the caller.
    Include explicit rows for CC1 (MW), CC2 (BC), CC11 (XP), pitch bend and velocity,
    plus every documented pedal, switch and other required MIDI control. Classify
-   each as documented-supported, documented-unsupported, or unknown; an absent
-   manual entry is unknown. Record exact patch scope, stock assignment, musical
+   each as documented-supported, documented-unsupported, observed-supported,
+   observed-no-response in a stated test, or unknown. Manual silence alone
+   leaves the assignment unknown. Record exact patch scope, stock assignment, musical
    effect, range/units, default/reset, conditions and manual revision/page/section.
    Record stock dynamics and expression baselines separately. Include documented
    load/reset values, neutral or unity level if specified, and the value or
@@ -102,6 +109,20 @@ does not change a patch's identity when its relative path is unchanged.
    columns, rather than downgrading the whole control to unknown. A genuinely
    unestablished exact-patch assignment remains unknown; do not infer CC11-only
    behavior from silence about CC1.
+   **Vocal admission requires both CC1 dynamics and independent CC11
+   expression on every exact singing patch.** Read the complete applicable
+   voice-instrument manual, including its controller, playing and patch-list
+   sections. Explain when to build or relax vocal intensity with CC1, when to
+   shape independent level and releases with CC11, and how velocity, legato,
+   vibrato, pitch, breath, syllable, pedal and other supported controls affect
+   the sound. Scope builder and fixed-vowel facts separately. For an unresolved
+   assignment, use the [audition workflow](../bitwig-compose/references/audition.md)
+   for the exact-patch response check when authorized. Compare one controller
+   at a time with the other held and
+   the same phrase, receiver, route and gain. Distinguish timbre from pure gain.
+   Record method, result, limits and evidence in INSTRUMENT.md. A patch with
+   either required function missing or unresolved is inadmissible for singing
+   realization. Return the failed dependency for that patch.
 5. Record required processing eligibility separately from musical capability:
    library/relative patch paths, completed processing records and covered scope.
    Reuse successful path-based coverage.
@@ -116,11 +137,9 @@ does not change a patch's identity when its relative path is unchanged.
    selection/setup. Return the library root, covered relative patch paths,
    INSTRUMENT.md, processing evidence and actual outcome to the caller.
 
-On failure, retain the original result, logs, backup location, observed partial
-progress and owned-process/dialog state exposed by the supported tool. Mark
-initialization unverified and return a failed dependency. Reconcile the original
-process before further source writes. If reconciliation is unavailable, keep
-the affected processing pending and retain the original evidence.
+On failure, retain the original result, logs, backup, partial progress and process/dialog state.
+Report initialization as unverified until the original process is reconciled. Reconcile before further source writes.
+The requested intake authorizes repair of a blocking preprocessing defect. Verify it on a disposable copy and resume the original intake.
 
 Initialization means documented capability, not an audition, loaded receiver or
 configured patch. If no applicable manual can be obtained, record searched scope,

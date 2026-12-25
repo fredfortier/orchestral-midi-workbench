@@ -3,6 +3,25 @@
 - Follow the [loader contract](../../../../docs/architecture/kontakt-loader.md) for hosted loads and the [preprocessing contract](../../../../docs/architecture/kontakt-loader.md#standalone-library-preprocessing) for standalone batch resave.
 - When changing the loader's shipped files, check the [controller's embedded file list](../../src/kontakt_process.rs). Check the Rust caller as well when changing the JSON result.
 
+## Frozen loader paths
+
+- Freeze the standalone transaction in [batch_resave.py](kontakt_ctl/batch_resave.py)
+  and [resave_native.py](kontakt_ctl/resave_native.py), including the runtime inputs
+  and assets it uses from [config.py](kontakt_ctl/config.py) and
+  [assets/targets](assets/targets). The qualified path covers direct resave,
+  missing-content recovery at the original 750×550 dialog geometry, both exact
+  folder readbacks, complete rewrites, owned-process exit, and receipt reuse.
+- Freeze the hosted load and rack path in [load_nki.py](kontakt_ctl/load_nki.py)
+  and [rack.py](kontakt_ctl/rack.py). Standalone recovery work does not authorize
+  edits to the hosted path. The same freeze applies to changes in shared helpers
+  that affect either transaction.
+- Preserve qualified paths during unrelated work. A requested operation authorizes repair of a defect that blocks it.
+  Record the failed command, UI or process state, and last working evidence. Verify the smallest fix through the original operation.
+- Identify Browse using the qualified dialog geometry and foreground/PID hit check, then verify the selected folder by native readback.
+- Qualify an authorized standalone change on a disposable copy that exercises
+  the affected branch. Record exact folder readback, rewrites, clean exit and
+  `--check` reuse as applicable. Compilation provides a source check.
+
 ## Provisioned Windows runtime
 
 Use the existing Windows Python and `uv.exe` in the hosted Wine prefix. From

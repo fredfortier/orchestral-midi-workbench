@@ -1,13 +1,13 @@
 ---
 name: score-intake
-description: Intake a supplied score into an idempotent Bitwig project workspace, preserving its original bytes and establishing project instructions. Mechanical setup only; no musical realization or patch selection.
+description: Intake a supplied score into an idempotent Bitwig project workspace, preserve its original bytes, and inventory written markings with music21 for MusicXML or MXL. No musical realization or patch selection.
 ---
 
 # Score intake
 
 Produce a reusable saved project
-workspace and stop. Intake accepts a score as an opaque source, including MXL,
-MusicXML or PDF; acceptance here does not imply converter support for that format.
+workspace and stop. Preserve source bytes for every admitted format.
+MusicXML and MXL also require a read-only notation inventory.
 
 1. Read destination instructions. Use the requested destination or configured
    Bitwig Projects root. Existing projects keep their observed saved directory.
@@ -20,15 +20,20 @@ MusicXML or PDF; acceptance here does not imply converter support for that forma
    saved path before copying the source. Subsequent saves to that path route
    through [session actions](../bitwig-explore/references/session-actions.md#direct-actions).
 3. Follow the [Bitwig project layout](references/project-layout.md#bitwig-project-layout).
-   Establish identity in [PERFORMANCE.md](assets/PERFORMANCE.md), leaving
-   musical sections unfilled in a new file and preserving existing content.
+   Establish identity in [PERFORMANCE.md](assets/PERFORMANCE.md) and preserve
+   existing performance decisions.
 4. Copy the original to the project's source location without altering it.
    Record its original location, stored path and known source/edition in a
    concise adjacent source record. Reuse an existing copy from the same
    recorded source. If the destination is ambiguous or occupied, retain both
    under distinct names.
    Never silently replace the project source.
-5. Verify native save/path, original bytes, project identity and usable
+5. For every MusicXML or MXL, run the required [music21 markings inventory](references/source-markings.md)
+   on the preserved source. Record the findings immediately after provenance
+   in PERFORMANCE.md. If parsing fails, retain the exact failure and mark the
+   inventory incomplete. For other formats, record that the inventory awaits a
+   MusicXML source.
+6. Verify native save/path, original bytes, project identity and usable
    instruction links. A second pass against matching state must require no
    creation or replacement.
    Report created/reused/conflicting items and stop.

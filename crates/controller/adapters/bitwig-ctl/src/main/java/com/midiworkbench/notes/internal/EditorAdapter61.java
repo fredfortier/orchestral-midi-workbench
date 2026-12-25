@@ -128,11 +128,61 @@ public final class EditorAdapter61 implements AutoCloseable {
         entity.set("selection",new Selection61(proxy,document,generation,()->currentDocument==document).read());
         return entity.toString();
     }
-    public String capture(String path,boolean includeInactive)throws Exception {return new MidiCapture61(observeCurrentDocument(),this).read(Wire.JSON.readTree(path),includeInactive);}
-    public String readMidi() throws Exception {return readSelection();}
-    public String readClips(String paths) throws Exception {return observe(Wire.JSON.readTree(paths)).snapshot().toString();}
-    public String readSelection() throws Exception { return observe().snapshot().toString(); }
+    public java.nio.file.Path capture(JsonNode request) throws Exception {
+        return new MidiCapture61(observeCurrentDocument(), this, proxy).read(request, generation);
+    }
 
+    List<?> arrangerClips(Object track, double from, double to) throws Exception {
+        Object lane = ProjectAdapter61.value(track, "main_note_clip_lane");
+        if (lane == null) return List.of();
+        try (var stream = (java.util.stream.Stream<?>)invoke(lane, "v33",
+                new Class<?>[]{double.class,double.class}, from, to)) {
+            Class<?> noteClip = type("UMj");
+            return stream.filter(noteClip::isInstance).toList();
+        }
+    }
+
+    void writeExportNotes(Object clip, String track, double position, double from, double to,
+            double occurrenceStart, java.io.BufferedWriter writer) throws Exception {
+        // The note index returns intersecting stored notes, including a note carried into the cut.
+        List<?> notes = list(invoke(call(clip,"qKA"),"v33",new Class<?>[]{double.class,double.class},from,to));
+        for (Object note : notes) {
+            double start = number(call(note, "T1L"));
+            double end = start + number(value(note, "duration"));
+            double a = Math.max(start, from), b = Math.min(end, to);
+            if (start < occurrenceStart || a >= b) continue;
+            ObjectNode n = readNote(note);
+            ObjectNode row = Wire.object().put("type","note").put("track",track);
+            row.putArray("data").add(position+a-from).add(position+b-from).add(n.required("channel"))
+                    .add(n.required("key")).add(n.required("velocity")).add(n.required("releaseVelocity"));
+            if (n.required("muted").asBoolean()) row.put("muted",true);
+            if (n.required("velocitySpread").asDouble()!=0) row.set("spread",n.required("velocitySpread"));
+            if (a>start || b<end) row.put("clipped",true);
+            ObjectNode operators=(ObjectNode)n.required("operators"), behavior=Wire.object();
+            if (operators.required("chanceEnabled").asBoolean()) behavior.set("chance",operators.required("chance"));
+            if (operators.required("occurrenceEnabled").asBoolean()) behavior.set("occurrence",operators.required("occurrence"));
+            if (operators.required("recurrenceEnabled").asBoolean()) behavior.putArray("recurrence")
+                    .add(operators.required("recurrenceLength")).add(operators.required("recurrenceMask"));
+            if (operators.required("repeatEnabled").asBoolean()) behavior.putObject("repeat")
+                    .setAll(Map.of("count",operators.required("repeatCount"),"curve",operators.required("repeatCurve"),
+                            "velocityEnd",operators.required("repeatVelocityEnd"),"velocityCurve",operators.required("repeatVelocityCurve")));
+            if (!behavior.isEmpty()) row.set("behavior",behavior);
+            ObjectNode expressions=Wire.object();
+            double origin=n.required("contentStart").asDouble()+a-start;
+            var curves=n.required("expressions").fields();
+            while (curves.hasNext()) {
+                var entry=curves.next();
+                if (!entry.getValue().isEmpty()) {
+                    ArrayNode points=expressions.putArray(entry.getKey());
+                    for (JsonNode point:entry.getValue())
+                        points.add(MidiCapture61.compactPoint(point,point.required("time").asDouble()-origin));
+                }
+            }
+            if (!expressions.isEmpty()) row.set("expression",expressions);
+            writer.write(row.toString());
+            writer.newLine();
+        }
+    }
     public ObjectNode readContent(JsonNode paths) throws Exception {
         return observe(paths.isNull() ? null : paths).snapshot();
     }
@@ -575,7 +625,6 @@ public final class EditorAdapter61 implements AutoCloseable {
         String text=value.toString();return text.length()>96?text.substring(0,96)+"…":text;
     }
 
-    private View observe() throws Exception {return observe(null);}
     private View observe(JsonNode paths) throws Exception {
         Object document = observeCurrentDocument();
         Map<String,Object> tracks=new LinkedHashMap<>();Map<String,Object> clips=new LinkedHashMap<>();Map<String,Set<String>> selected=new HashMap<>();Set<String> selectedObjects=new HashSet<>();
@@ -731,7 +780,7 @@ public final class EditorAdapter61 implements AutoCloseable {
             Object track=tracks.get(trackId);owners.add(ProjectAddress61.nativeTrackPath(document,track));
             automation.addAll(automationAdapter.readTrack(document,track,arrangerTracks.contains(trackId),launcherClips.getOrDefault(trackId,List.of()),curveOwners));
         }
-        root.put("revision",ObservedScope.revision(root));
+        root.put("revision",nativeRevision(document));
         return new View(document,root,Map.copyOf(clips),Map.copyOf(sourceNotes),Map.copyOf(payloads),Map.copyOf(curveOwners),Set.copyOf(arrangerTracks));
     }
 

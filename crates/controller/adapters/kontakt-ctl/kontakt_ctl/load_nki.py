@@ -10,7 +10,7 @@ from loguru import logger
 from PIL import ImageChops, ImageStat
 
 from kontakt_ctl import resave_native as native
-from kontakt_ctl.rack import prepare_empty_rack, verify_one_instrument
+from kontakt_ctl.rack import has_one_instrument, prepare_empty_rack
 from kontakt_ctl.capture import capture_window_image, wait_for_window_render
 from kontakt_ctl.config import LoadNkiConfig
 from kontakt_ctl.input_ops import (
@@ -180,10 +180,8 @@ def run_load_nki(
         sample_root=sample_root, dialog_hwnd=dialog._hWnd, owner_window=kontakt_window,
     )
     reject_load_error_windows(sample_root,kontakt_window)
-    rack_diff_mean, render_window = wait_for_loaded_visual_change(before_image, config, sample_root=sample_root, owner_window=kontakt_window)
+    rack_diff_mean, screenshot = wait_for_loaded_visual_change(before_image, config, sample_root=sample_root, owner_window=kontakt_window)
     rack_visual_confirmed = rack_diff_mean >= config.confirmation_diff_mean
-    verify_one_instrument(render_window)
-    screenshot = capture_window_image(render_window)
     navigator_after = crop_navigator_region(screenshot, config)
     navigator_diff_mean = compute_diff_mean(navigator_before, navigator_after)
     navigator_confirmed = navigator_diff_mean >= config.navigator_confirmation_diff_mean
@@ -378,18 +376,12 @@ def wait_for_dialog_to_close(config: LoadNkiConfig, *, timeout_seconds: int | No
     raise RuntimeError(f"Timed out waiting for the {config.load_dialog_title!r} dialog to close.")
 
 
-def wait_for_loaded_visual_change(before_image, config: LoadNkiConfig, *, sample_root=None, owner_window=None):
-    deadline = time.time() + config.load_timeout_seconds
-    best_diff = 0.0
-    render_window = None
+def wait_for_loaded_visual_change(before_image, config: LoadNkiConfig, *, sample_root, owner_window):
+    deadline = time.monotonic() + config.load_timeout_seconds
     previous = None
-    while time.time() < deadline:
+    while time.monotonic() < deadline:
         reject_load_error_windows(sample_root,owner_window)
-        kontakt_window = owner_window
-        if kontakt_window is None:
-            time.sleep(config.load_poll_seconds)
-            continue
-        render_window = get_file_menu_target_window(kontakt_window, config)
+        render_window = get_file_menu_target_window(owner_window, config)
         try:
             current = capture_window_image(render_window)
         except OSError as error:
@@ -402,15 +394,11 @@ def wait_for_loaded_visual_change(before_image, config: LoadNkiConfig, *, sample
             "Rack confirmation local_mean={} whole_mean={} stable={}",
             round(diff_mean, 2), round(compute_diff_mean(before_image, current), 2), stable,
         )
-        if stable:
-            best_diff = max(best_diff, diff_mean)
-            if diff_mean >= config.confirmation_diff_mean:
-                return diff_mean, render_window
+        if stable and diff_mean >= config.confirmation_diff_mean and has_one_instrument(current):
+            return diff_mean, current
         previous = current
         time.sleep(config.load_poll_seconds)
-    if render_window is None:
-        raise RuntimeError("Kontakt did not expose a render window after loading the NKI.")
-    return best_diff, render_window
+    raise RuntimeError("Exact NKI load did not yield a stable rack with one Navigator instrument; do not replay")
 
 
 def capture_instrument_navigator(window, config: LoadNkiConfig):

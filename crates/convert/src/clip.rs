@@ -107,6 +107,15 @@ pub fn encode(score: &Performance) -> Result<(Vec<u8>, Dictionary, Report)> {
 /// # Panics
 /// Panics only if validated address and field-width invariants are inconsistent.
 pub fn encode_with_sources(score: &Performance) -> Result<Encoded> {
+    encode_with_bindings(score, &BTreeSet::new(), |_| Ok((Vec::new(), Vec::new())))
+}
+
+#[allow(clippy::too_many_lines)]
+pub(crate) fn encode_with_bindings(
+    score: &Performance,
+    reserved_routes: &BTreeSet<Route>,
+    bind: impl FnOnce(&[(usize, NoteSource)]) -> Result<(Vec<Event>, Vec<Event>)>,
+) -> Result<Encoded> {
     let ticks = tpq(score)?;
     let dictionary =
         Dictionary::from_descriptors(score.notes.iter().filter_map(|n| n.descriptor.as_ref()));
@@ -141,6 +150,7 @@ pub fn encode_with_sources(score: &Performance) -> Result<Encoded> {
         .iter()
         .map(|n| n.route)
         .chain(score.piano_routes.iter().copied())
+        .chain(reserved_routes.iter().copied())
         .chain(
             score
                 .configuration
@@ -150,6 +160,7 @@ pub fn encode_with_sources(score: &Performance) -> Result<Encoded> {
         )
         .collect::<BTreeSet<_>>();
     let mut projections = BTreeMap::<Route, BTreeSet<Route>>::new();
+    let mut isolated_owners = BTreeMap::new();
     // A channel's profile remains meaningful during rests and before its first
     // attack. Keep declared Piano routes even when this clip has no notes there.
     let mut routes = score.piano_routes.clone();
@@ -186,7 +197,16 @@ pub fn encode_with_sources(score: &Performance) -> Result<Encoded> {
         if !compatible(&route) {
             route = (0..16)
                 .map(|channel| Route { channel, ..route })
-                .filter(|r| *r == n.route || !reserved.contains(r))
+                .chain(
+                    (0..16)
+                        .filter(|group| *group != n.route.group)
+                        .flat_map(|group| (0..16).map(move |channel| Route { group, channel })),
+                )
+                .filter(|r| {
+                    *r == n.route
+                        || (!reserved.contains(r)
+                            && isolated_owners.get(r).is_none_or(|owner| *owner == n.route))
+                })
                 .find(compatible)
                 .ok_or_else(|| {
                     Diagnostic::new(
@@ -194,6 +214,7 @@ pub fn encode_with_sources(score: &Performance) -> Result<Encoded> {
                         format!("no same-key isolation slot for {}", n.source),
                     )
                 })?;
+            isolated_owners.insert(route, n.route);
             report.record(
                 &n.source,
                 "same-key isolation",
@@ -458,6 +479,14 @@ pub fn encode_with_sources(score: &Performance) -> Result<Encoded> {
             }
         }
     }
+    let (bound_events, bound_configuration) = bind(&note_sources)?;
+    for (index, e) in bound_events.into_iter().enumerate() {
+        wire::validate_event(&e.words, false)?;
+        if e.time < Rational::from_integer(0) {
+            return Err(Diagnostic::new("E_TIME", "negative bound control onset"));
+        }
+        schedule.push((e.time, e.order, 1, index, e.words));
+    }
     schedule.sort_by_key(|(time, order, priority, index, _)| (*time, *order, *priority, *index));
     let mut out = b"SMF2CLIP".to_vec();
     for route in routes {
@@ -499,6 +528,7 @@ pub fn encode_with_sources(score: &Performance) -> Result<Encoded> {
             }
         }
     }
+    configuration.extend(bound_configuration);
     let mut configuration_phase = 0;
     for e in &configuration {
         configuration_order(&e.words, e.time, &mut configuration_phase)?;

@@ -28,7 +28,6 @@ pub const HOST_BUILD: &str = "6.1";
 pub struct Sessions {
     epoch: String,
     pub(crate) operations: Arc<crate::operations::Requests>,
-    pub(crate) unresolved_loader: Arc<Mutex<Option<String>>>,
     pub(crate) application_gate: Arc<tokio::sync::Mutex<()>>,
     adapters: Arc<Mutex<HashMap<String, Adapter>>>,
     command_sequence: Arc<AtomicU64>,
@@ -39,7 +38,6 @@ impl Default for Sessions {
         Self {
             operations: Arc::default(),
             application_gate: Arc::default(),
-            unresolved_loader: Arc::default(),
             epoch: format!(
                 "{}-{}",
                 std::process::id(),
@@ -96,6 +94,7 @@ struct PendingControl {
     work: Work,
     operation: Option<String>,
     plan: Option<Plan>,
+    transfer: crate::frame::Transfer,
 }
 
 impl PendingControl {
@@ -112,16 +111,6 @@ impl PendingControl {
             ) => {
                 request.verify(&result)?;
                 Ok(ControlOutcome::ExportAudioResult { result })
-            }
-            (Command::Capture { path, .. }, ClientMessage::CaptureObservation { capture, .. }) => {
-                capture.validate()?;
-                if path
-                    .as_ref()
-                    .is_some_and(|p| !p.matches(&capture.entities.path))
-                {
-                    return Err("Capture scope differs from request".into());
-                }
-                Ok(ControlOutcome::CaptureResult { capture })
             }
             (Command::Launcher { request }, ClientMessage::LauncherObservation { result, .. }) => {
                 request.verify(&result)?;
@@ -162,19 +151,6 @@ impl PendingControl {
                 ClientMessage::CommandRefused { reason, .. }
                 | ClientMessage::CommandError { reason, .. },
             ) => Err(reason),
-            (
-                command @ (Command::Midi | Command::ReadClips { .. }),
-                ClientMessage::MidiObservation { midi, .. },
-            ) => {
-                let paths = match command {
-                    Command::ReadClips { paths } => Some(paths.as_slice()),
-                    _ => None,
-                };
-                midi.validate()
-                    .map_err(|reason| format!("Invalid native MIDI observation: {reason}"))?;
-                midi.verify_scope(paths)?;
-                Ok(ControlOutcome::MidiResult { midi })
-            }
             _ => Err("Observation kind does not match dispatched command".into()),
         }
     }
@@ -182,7 +158,8 @@ impl PendingControl {
 
 fn command_request(message: &ClientMessage) -> Option<&str> {
     match message {
-        ClientMessage::CaptureObservation { request, .. }
+        ClientMessage::TransferChunk { request, .. }
+        | ClientMessage::TransferComplete { request, .. }
         | ClientMessage::MixObservation { request, .. }
         | ClientMessage::ExportAudioObservation { request, .. }
         | ClientMessage::LauncherObservation { request, .. }
@@ -190,7 +167,6 @@ fn command_request(message: &ClientMessage) -> Option<&str> {
         | ClientMessage::EntityObservation { request, .. }
         | ClientMessage::CuesObservation { request, .. }
         | ClientMessage::InstrumentObservation { request, .. }
-        | ClientMessage::MidiObservation { request, .. }
         | ClientMessage::Observation { request, .. }
         | ClientMessage::CommandRefused { request, .. }
         | ClientMessage::CommandError { request, .. } => Some(request),
@@ -293,7 +269,8 @@ impl Sessions {
                 )
             }
             ClientMessage::Hello { .. } => return Err("Hello already received".into()),
-            ClientMessage::CaptureObservation { .. }
+            ClientMessage::TransferChunk { .. }
+            | ClientMessage::TransferComplete { .. }
             | ClientMessage::MixObservation { .. }
             | ClientMessage::ExportAudioObservation { .. }
             | ClientMessage::LauncherObservation { .. }
@@ -301,7 +278,6 @@ impl Sessions {
             | ClientMessage::EntityObservation { .. }
             | ClientMessage::CuesObservation { .. }
             | ClientMessage::InstrumentObservation { .. }
-            | ClientMessage::MidiObservation { .. }
             | ClientMessage::Observation { .. }
             | ClientMessage::CommandRefused { .. }
             | ClientMessage::CommandError { .. } => return Err("Unexpected control message".into()),
@@ -483,20 +459,6 @@ pub async fn control(
         return dispatch(state, adapter, command).await;
     }
     let _guard = state.application_gate.lock().await;
-    if let Command::Instrument {
-        request: request @ crate::instrument::Request::Assign { nki: Some(_), .. },
-    } = &command
-        && let Some(operation) = state
-            .unresolved_loader
-            .lock()
-            .map_err(|_| ControlError::unavailable("Loader state unavailable"))?
-            .as_ref()
-        && !crate::instrument::resumes_blocked_loader(request, operation)
-    {
-        return Err(ControlError::unknown(format!(
-            "External load {operation} requires reconciliation before another NKI submission"
-        )));
-    }
     let adapter = Some(state.resolve_adapter(adapter.as_deref())?);
     if let Command::ReplaceClips { before, after } = &command {
         if before == after {
@@ -557,6 +519,7 @@ pub(crate) async fn dispatch(
         }
         sender.clone()
     };
+    let transfers = matches!(command, Command::Capture { .. }) || command.reads_content();
     let (reply, result) = oneshot::channel();
     let sequence = state.command_sequence.fetch_add(1, Ordering::Relaxed) + 1;
     let request = format!("{}:command:{sequence}", state.epoch);
@@ -567,10 +530,32 @@ pub(crate) async fn dispatch(
             reply,
         })
         .map_err(|_| ControlError::unavailable("Adapter busy or disconnected"))?;
-    timeout(Duration::from_secs(40), result)
-        .await
-        .map_err(|_| ControlError::deadline())?
-        .map_err(|_| ControlError::unknown("Adapter disconnected; fresh observation required"))?
+    let result = if transfers {
+        result.await
+    } else {
+        timeout(Duration::from_secs(40), result)
+            .await
+            .map_err(|_| ControlError::deadline())?
+    };
+    result.map_err(|_| ControlError::unknown("Adapter disconnected; fresh observation required"))?
+}
+
+async fn complete_transfer(
+    transfer: crate::frame::Transfer,
+    chunks: u64,
+    command: Command,
+) -> io::Result<ControlOutcome> {
+    let file = transfer.finish(chunks).await?;
+    if matches!(command, Command::Capture { .. }) {
+        return Ok(ControlOutcome::CaptureResult { file });
+    }
+    tokio::task::spawn_blocking(move || {
+        let input = io::BufReader::new(file.reopen()?);
+        let midi = serde_json::from_reader(input)?;
+        Ok(ControlOutcome::MidiResult { midi })
+    })
+    .await
+    .map_err(io::Error::other)?
 }
 
 #[allow(clippy::too_many_lines)] // Keep connection ownership, command correlation and receipt transitions together.
@@ -640,11 +625,45 @@ async fn run(mut stream: TcpStream, state: Sessions) -> io::Result<()> {
                     Err(reason) => {let _=work.reply.send(Err(ControlError::invalid(reason)));continue;}
                 };
                 send(&mut stream,&ServerMessage::DocumentRequest{request:work.request.clone(),command}).await?;
-                pending=Some(PendingControl{work,operation:None,plan:None});continue;
+                pending=Some(PendingControl{work,operation:None,plan:None,transfer:crate::frame::Transfer::default()});continue;
             },
         }
         let message = receive_after_first(&mut stream, first[0]).await?;
         tracing::debug!(direction = "adapter_to_service", "session message received");
+        if matches!(
+            message,
+            ClientMessage::TransferChunk { .. } | ClientMessage::TransferComplete { .. }
+        ) {
+            let p = pending
+                .as_mut()
+                .filter(|p| {
+                    command_request(&message) == Some(p.work.request.as_str())
+                        && (matches!(p.work.command, Command::Capture { .. })
+                            || p.work.command.reads_content())
+                })
+                .ok_or_else(|| io::Error::other("Unsolicited observation transfer"))?;
+            match message {
+                ClientMessage::TransferChunk { index, data, .. } => {
+                    p.transfer.push(index, &data).await?;
+                }
+                ClientMessage::TransferComplete { chunks, .. } => {
+                    let p = pending
+                        .take()
+                        .ok_or_else(|| io::Error::other("Missing observation request"))?;
+                    let result = complete_transfer(p.transfer, chunks, p.work.command).await;
+                    let invalid = result.as_ref().err().map(ToString::to_string);
+                    let _ = p
+                        .work
+                        .reply
+                        .send(result.map_err(|error| ControlError::unknown(error.to_string())));
+                    if let Some(reason) = invalid {
+                        return Err(io::Error::other(reason));
+                    }
+                }
+                _ => unreachable!(),
+            }
+            continue;
+        }
         if let Some(request) = command_request(&message) {
             let p = pending
                 .as_ref()

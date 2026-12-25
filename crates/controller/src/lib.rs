@@ -3,6 +3,7 @@ pub mod adapter;
 pub mod api;
 #[doc(hidden)]
 pub mod automation;
+pub mod capture;
 pub mod control;
 pub mod controller;
 pub mod cues;
@@ -10,7 +11,6 @@ pub mod decode;
 pub mod editor;
 pub mod entity;
 pub mod export_audio;
-pub mod export_midi;
 pub mod file_evidence;
 pub mod files;
 pub mod frame;

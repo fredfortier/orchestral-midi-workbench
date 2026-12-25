@@ -63,7 +63,7 @@ enum Action {
     Instrument(crate::cli_instrument::Instrument),
     /// Named performance landmarks on the native Arranger timeline.
     Cues(crate::cli_cues::Cues),
-    /// Capture, assemble or decode a MIDI 2.0 performance.
+    /// Capture Arranger material or decode a MIDI 2.0 performance.
     Midi {
         #[command(subcommand)]
         command: MidiAction,
@@ -127,23 +127,21 @@ enum SelectionAction {
 }
 #[derive(Subcommand)]
 enum MidiAction {
-    /// Capture canonical entities, complete clips and timing from active tracks.
+    /// Capture Arranger notes and automation for an interval and track set.
     Capture {
-        #[arg(long)]
-        path: Option<PathBuf>,
+        /// Exact track/group name, or a qualified path JSON file prefixed by @.
+        #[arg(long = "track")]
+        tracks: Vec<String>,
+        /// Start in Arranger quarter-note beats, inclusive.
+        #[arg(long, requires = "to")]
+        from: Option<f64>,
+        /// End in Arranger quarter-note beats, exclusive.
+        #[arg(long, requires = "from")]
+        to: Option<f64>,
         #[arg(long)]
         include_inactive: bool,
         #[arg(long)]
         output: PathBuf,
-    },
-    /// Assemble a self-contained MIDI2 file offline from an interpreted capture.
-    Assemble {
-        #[arg(long)]
-        input: PathBuf,
-        #[arg(long)]
-        output: PathBuf,
-        #[arg(long)]
-        report: PathBuf,
     },
     /// Decode a MIDI 2.0 Clip plus companion offline; performs no host action.
     Decode {
@@ -489,9 +487,7 @@ pub async fn run(args: Controller) -> Result<(), Box<dyn Error>> {
     if matches!(
         &args.command,
         Action::Midi {
-            command: MidiAction::Capture { .. }
-                | MidiAction::Assemble { .. }
-                | MidiAction::Decode { .. }
+            command: MidiAction::Capture { .. } | MidiAction::Decode { .. }
         }
     ) {
         return run_export(args).await;
@@ -592,62 +588,37 @@ async fn run_export(args: Controller) -> Result<(), Box<dyn Error>> {
     if let Action::Midi {
         command:
             MidiAction::Capture {
-                path,
+                tracks,
+                from,
+                to,
                 include_inactive,
                 output,
             },
     } = args.command
     {
-        notes_transformer::files::ensure_fresh_output(&output)?;
-        let path = path
-            .map(|p| {
-                notes_transformer::files::read_bounded(&p)
-                    .and_then(|b| Ok(serde_json::from_slice(&b)?))
+        use notes_transformer::capture::{Owner, Scope};
+        let tracks = tracks
+            .into_iter()
+            .map(|selector| {
+                if let Some(file) = selector.strip_prefix('@') {
+                    Ok(Owner::Path(read(std::path::Path::new(file))?))
+                } else {
+                    Ok(Owner::Name(selector))
+                }
             })
-            .transpose()?;
-        let result = notes_transformer::api::exchange(
+            .collect::<Result<_, Box<dyn Error>>>()?;
+        return notes_transformer::api::capture(
             args.port,
             args.adapter,
-            Command::Capture {
-                path,
+            Scope {
+                tracks,
+                from,
+                to,
                 include_inactive,
             },
+            &output,
         )
-        .await?;
-        let notes_transformer::control::Response::CaptureResult { capture } = result else {
-            return Err("Unexpected capture response".into());
-        };
-        notes_transformer::files::publish(&output, &serde_json::to_value(capture)?)?;
-        return Ok(());
+        .await;
     }
-    if let Action::Midi {
-        command:
-            MidiAction::Assemble {
-                input,
-                output,
-                report,
-            },
-    } = args.command
-    {
-        let destination = |p: &std::path::Path| -> Result<PathBuf, Box<dyn Error>> {
-            let parent = p
-                .parent()
-                .filter(|p| !p.as_os_str().is_empty())
-                .unwrap_or_else(|| std::path::Path::new("."));
-            Ok(parent
-                .canonicalize()?
-                .join(p.file_name().ok_or("Output requires a file name")?))
-        };
-        if destination(&output)? == destination(&report)? {
-            return Err("MIDI2 and report outputs must differ".into());
-        }
-        notes_transformer::files::ensure_fresh_output(&output)?;
-        notes_transformer::files::ensure_fresh_output(&report)?;
-        let capture = serde_json::from_slice(&notes_transformer::files::read_bounded(&input)?)?;
-        let (bytes, analysis) = notes_transformer::export_midi::assemble(&capture)?;
-        notes_transformer::files::publish(&report, &analysis)?;
-        notes_transformer::files::publish_bytes(&output, &bytes)?;
-        return Ok(());
-    }
-    Err("Expected capture or assembly command".into())
+    Err("Expected capture or decode command".into())
 }

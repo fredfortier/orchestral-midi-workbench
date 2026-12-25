@@ -2,7 +2,7 @@
 
 ## Hosted loading
 
-The [controller](controller.md#integrated-instruments) owns Bitwig
+The [controller](../../crates/controller/ARCHITECTURE.md#integrated-instruments) owns Bitwig
 assignment, routing, and the editor lifecycle. The loader submits the exact NKI
 to the editor admitted by that transaction. It leaves player creation, patch
 customization, and editor closure to their respective owners.
@@ -14,13 +14,15 @@ and encoding configuration during recovery.
 
 Resolve current transaction-owned window handles after submission because the
 child render window can be recreated. Retain submission and dialog evidence.
-Reconcile an unknown outcome before another submission. Require a visible
+Reconcile an unknown outcome before another submission to the affected receiver.
+Each independent receiver qualifies its own editor. Require a visible
 render after rack preparation before opening the owned Load dialog. A failed
 dialog preflight that precedes filling or submitting the filename uses
 `NkiNotSubmitted`. Failures after that boundary retain their actual uncertainty.
 The owned Load dialog has a 75-second admission window. Window and process
-ownership checks apply throughout the wait. Confirmation covers the
-loader's observed dialog, render, and navigator state. Sample availability,
+ownership checks apply throughout the wait. After dialog closure, the loader
+waits for a stable changed frame with one instrument in the Navigator. It
+captures the rack and Navigator evidence from that frame. Sample availability,
 saved persistence, and audible behavior each require their own evidence.
 
 ## Process contract and verification
@@ -45,6 +47,10 @@ batch-resave literal X: child -> exact folder readback -> owned process rewrites
   redirects, wildcards and empty inventories. Serialize transactions, retain
   one standalone PID and verify the actual selected folder before submission.
   Only the retained standalone process may be closed or terminated by cleanup.
+- Resolve a missing-content dialog in the owned process through its exact
+  library folder. Standalone resave verifies the foreground dialog and
+  pointer hit before activating Browse on a qualified dialog layout, then
+  confirms the folder selection in the owned native picker.
 - Completion requires the original `.nki`/`.nkm`/`.nkb` inventory rewritten,
   nonempty exclusively readable outputs, cleared owned dialogs and process exit
   0. Timeout, unresolved samples, partial writes or forced cleanup fail.

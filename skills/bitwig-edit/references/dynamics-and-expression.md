@@ -29,8 +29,8 @@ or the native read/replace contract.
 1. Resolve the exact articulation and supported controls. Identify dynamic-layer
    crossfade, expression gain, velocity roles and any remapped/linked controls.
    A volume change alone does not prove an independent timbral control. Missing
-   evidence returns to documentation-only intake; preserve that branch unless
-   the user authorizes a labelled provisional interpretation.
+   evidence returns to documentation-only intake. A provisional interpretation
+   leaves the required vocal controls subject to the singing-patch check below.
 2. Read the part's actual sounding passages and the score and musicology notes
    in PERFORMANCE.md. Anchor entries, rises, crests, holds and releases to
    specific places in the score and their performed occurrences. Cite the
@@ -81,14 +81,19 @@ do not pump every note or syllable. Supporting lines yield as another emerges.
 Reserve the strongest intensity for the intended climax. A held value requires a
 musically level span, not a generic maximum or an undocumented patch default.
 
-Where independently supported, CC11 supplies separately planned expression and
-balance; it does not discharge the sampled-dynamics requirement. Missing numeric
+Every singing receiver requires verified CC1 dynamics and verified independent
+CC11 expression. Write and verify both initialized lanes on the native track
+before calling a vocal realization complete. CC11 carries its own phrase-level
+foreground, breathing room and taper. CC1 follows stress, changing vocal
+intensity and sustained-vowel colour. Missing numeric
 layer thresholds do not make a documented controller function unknown: use
 labelled editorial anchors and refine by listening. Keep genuinely unknown exact
-patch assignments separate from that calibration gap. Reconcile dynamics when
+patch assignments separate from that calibration gap. Resolve an absent or
+unknown required function through exact-patch intake or an eligible authorized
+receiver. Empty lanes, no-response lanes, generic volume automation and copied
+curves do not satisfy the vocal requirement. Reconcile dynamics when
 changing between builder and fixed-vowel receivers; retaining the old curves is
-not proof that the replacement receives its required controls. Do not declare a
-singing realization complete while required dynamics are absent.
+not proof that the replacement receives its required controls.
 
 Strezov's [Storm Choir Ultimate manual](https://www.strezov-sampling.com/data/uploads/products/62/6601e7995bfc9ae6d5a854081f5735af.pdf),
 “About Storm Choir Ultimate”, PDF p.3, explicitly assigns the three recorded
@@ -111,7 +116,8 @@ independent native readback. Verify lane identity, channel, receiver routing,
 initial state, points and intended passage alignment. Compare CC1 and CC11 against
 the stated musical roles, including a span where they deliberately differ; fewer points or
 low numerical correlation alone do not establish good phrasing. Preserve notes,
-routing and unrequested curves. When audio/audition is requested, check combined
-level/timbre and starts within phrases; otherwise report stored-data verification
-separately from audible response. Do not compensate for a failed receiver route
-with copied controls or sender devices.
+routing and unrequested curves. When audio or audition is requested, use the
+[audition procedure](../../bitwig-compose/references/audition.md) to check
+combined level, timbre and starts within phrases. Report measured effects and
+listening separately from stored-data verification. Do not compensate for a
+failed receiver route with copied controls or sender devices.

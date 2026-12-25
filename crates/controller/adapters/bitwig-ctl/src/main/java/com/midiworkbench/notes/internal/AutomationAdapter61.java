@@ -60,6 +60,13 @@ final class AutomationAdapter61 {
         return target;
     }
     ArrayNode readTrack(Object document,Object track,boolean includeArranger,List<Object> launcherClips,Map<String,Owner> owners) throws Exception {
+        return readTrack(document,track,includeArranger,launcherClips,owners,Double.NEGATIVE_INFINITY,Double.POSITIVE_INFINITY);
+    }
+    ArrayNode readArrangerForExport(Object document,Object track,double from,double to) throws Exception {
+        return readTrack(document,track,true,List.of(),null,from,to);
+    }
+    private ArrayNode readTrack(Object document,Object track,boolean includeArranger,List<Object> launcherClips,
+            Map<String,Owner> owners,double from,double to) throws Exception {
         ArrayNode result=Wire.JSON.createArrayNode();
         String trackId=id(track);Object lanes=value(track,"automation_lanes");
         for(Object lane:(List<?>)Reflection.call(lanes,"XrN",new Class<?>[]{String.class},new Object[]{null})) {
@@ -86,7 +93,9 @@ final class AutomationAdapter61 {
                     addLane(result,document,track,lane,atom,reference,valueType,null,outside,clips,null,null,owners);
                     for(Object clip:clips) {
                         if(!type("I3W").isInstance(clip))throw new IllegalStateException("Unexpected native automation clip");
-                        addLane(result,document,track,lane,atom,reference,valueType,clip,call(clip,"mQv"),clips,null,null,owners);
+                        double start=number(call(clip,"T1L"));
+                        if (start<to && start+number(call(clip,"GaO"))>from)
+                            addLane(result,document,track,lane,atom,reference,valueType,clip,call(clip,"mQv"),clips,null,null,owners);
                     }
                 }
                 if(!launcherClips.isEmpty()) {

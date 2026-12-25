@@ -28,6 +28,7 @@ adapters identify the intended instance explicitly. Do not substitute cached mus
 | --- | --- |
 | Create performance cues and place markers | Read [musical assessment](references/musical-assessment.md), [musicology research](references/musicology-research.md), [performance file](references/performance-file.md), then [cue markers](references/cue-markers.md). Observe → assess → cross-reference → shape → place → verify. |
 | Propose or review a researched performance or expression arc | Read [musical assessment](references/musical-assessment.md), [musicology research](references/musicology-research.md), and the [performance file](references/performance-file.md). Return the requested proposal or review. Open [cue markers](references/cue-markers.md) for requested placement or placement changes. |
+| Revise the performance direction after a reported musical defect | Trace the affected figure and its variants through the movement with [motivic diagnosis](../score-realization/references/interpretation.md#diagnose-and-repair-a-motif-in-the-movement). Revise the motivic structure in the [performance file](references/performance-file.md) before handing off a realization or mix repair. |
 | Revise an existing arc after musical changes | Read the existing PERFORMANCE.md and the assessment, research and performance-file references. Reobserve music and markers. Retain cue keys whose musical functions survive and revisit their positions and interpretation. Use [cue markers](references/cue-markers.md) when applying placement changes in scope. |
 | Research or refine a disputed interpretation | Read assessment, research and performance-file references. Investigate the specific performance decision. Return a review or revise the affected cue explanations as requested. Change markers only when placement is in scope. |
 | Place an already agreed cue sheet | Read performance-file and cue-marker references. Verify its musical anchors against a fresh note observation; preserve the agreed interpretation unless evidence contradicts it. |
@@ -62,7 +63,8 @@ and analysis. A proposal in conversation needs no output path.
   performed occurrence, the role of each affected line, the proposed musical
   action and what a listener should hear. Use composition and orchestration
   literature to test that reasoning where applicable. Carry the chosen criterion
-  into realization or audition when the request includes either stage.
+  into realization or [audition](../bitwig-compose/references/audition.md)
+  when the request includes either stage.
 - Research only questions that change phrasing, balance, articulation, tempo,
   agogics or climax hierarchy. Stop collecting when the decisions have sufficient
   support and remaining uncertainty is explicit.

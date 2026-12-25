@@ -118,6 +118,73 @@ fn trill_defaults_are_an_independent_timed_oracle() {
     );
 }
 
+#[test]
+fn diatonic_ornaments_use_written_key_and_preserve_explicit_playback() {
+    let body = format!(
+        "<measure number=\"1\"><attributes><key><fifths>1</fifths></key></attributes>{}</measure><measure number=\"2\">{}{}</measure>",
+        note(
+            "E",
+            "<notations><ornaments><trill-mark/></ornaments></notations>"
+        ),
+        note("B", "<notations><ornaments><turn/></ornaments></notations>"),
+        note(
+            "B",
+            "<notations><ornaments><trill-mark trill-step=\"whole\"/></ornaments></notations>"
+        )
+    );
+    let policy = RenderingPolicy {
+        diatonic_ornaments: true,
+        ..RenderingPolicy::default()
+    };
+    let result = convert::xml_to_midi2(&score(&body), &policy).unwrap();
+    let decoded = clip::decode(&result.clip, Some(&result.companion.dictionary)).unwrap();
+    assert_eq!(
+        decoded.notes.iter().map(|n| n.key).collect::<Vec<_>>(),
+        [66, 64, 66, 64, 72, 71, 69, 71, 73, 71, 73, 71]
+    );
+}
+
+#[test]
+fn implicit_instrument_notes_use_the_default_instruments_declared_port() {
+    let input = r#"<score-partwise version="4.0"><part-list>
+      <score-part id="P1"><part-name>Oboe</part-name><score-instrument id="I1"><instrument-name>Oboe</instrument-name></score-instrument><midi-device id="I1" port="1"/><midi-instrument id="I1"><midi-channel>3</midi-channel></midi-instrument></score-part>
+      <score-part id="P2"><part-name>Violin</part-name><score-instrument id="I2"><instrument-name>Violin</instrument-name></score-instrument><score-instrument id="I3"><instrument-name>Viola</instrument-name></score-instrument><midi-device id="I2" port="2"/><midi-instrument id="I2"><midi-channel>3</midi-channel></midi-instrument></score-part>
+      </part-list><part id="P1"><measure number="1"><note><pitch><step>A</step><octave>4</octave></pitch><duration>1</duration></note></measure></part>
+      <part id="P2"><measure number="1"><note><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration></note><note><pitch><step>D</step><octave>5</octave></pitch><duration>1</duration><instrument id="I3"/></note></measure></part></score-partwise>"#;
+    let result = convert::xml_to_midi2(input.as_bytes(), &RenderingPolicy::default()).unwrap();
+    let decoded = clip::decode(&result.clip, Some(&result.companion.dictionary)).unwrap();
+    assert_eq!(
+        decoded
+            .notes
+            .iter()
+            .map(|n| (n.key, n.route))
+            .collect::<Vec<_>>(),
+        [
+            (
+                69,
+                Route {
+                    group: 0,
+                    channel: 2
+                }
+            ),
+            (
+                72,
+                Route {
+                    group: 1,
+                    channel: 2
+                }
+            ),
+            (
+                74,
+                Route {
+                    group: 0,
+                    channel: 2
+                }
+            )
+        ]
+    );
+}
+
 #[rstest]
 #[case(
     "recorded hotel mute",

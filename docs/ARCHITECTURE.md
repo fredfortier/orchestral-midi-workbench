@@ -7,7 +7,7 @@ score + reviewed rendition choices -> convert -> .midi2 + companion
                                                        |
                                         midi-bridge -> Bitwig -> Kontakt
                                                        |
-          MusicXML / MXL <- convert <- .midi2 <- assemble <- native capture
+          MusicXML / MXL <- convert <- .midi2 <- convert <- Arranger capture
 ```
 
 Production skills coordinate notation, rendition choices, receiver setup,
@@ -48,9 +48,9 @@ An applied edit preserves unrelated material, is independently verified in
 Bitwig, and forms one native Undo step.
 
 The controller contract defines how this workflow uses
-[native selection](architecture/controller.md#native-selection),
-[complete musical snapshots](architecture/controller.md#one-complete-musical-snapshot),
-and [verified replacement](architecture/controller.md#replacement-ownership-and-failure).
+[native selection](../crates/controller/ARCHITECTURE.md#native-selection),
+[complete musical snapshots](../crates/controller/ARCHITECTURE.md#one-complete-musical-snapshot),
+and [verified replacement](../crates/controller/ARCHITECTURE.md#replacement-ownership-and-failure).
 
 ## Why Bitwig needs a document data access layer
 
@@ -66,7 +66,7 @@ playhead reveals only one value of its curve. [Bitwig note events and
 expressions](https://www.bitwig.com/userguide/latest/working_with_note_events/) ·
 [Bitwig Operators](https://www.bitwig.com/userguide/latest/operators/) ·
 [Bitwig automation](https://www.bitwig.com/userguide/latest/automation/) ·
-[Workbench entity model](architecture/controller.md#entity-model)
+[Workbench entity model](../crates/controller/ARCHITECTURE.md#entity-model)
 
 Workbench delegates session operations to **OSC through DrivenByMoss**
 wherever a qualified command covers the requested behavior. This includes
@@ -84,8 +84,8 @@ the result to an independently resolved destination. A write checks for
 changes since the read and accounts for shared sources before mutation. If it
 cannot isolate the requested edit, it declines it. It applies an admitted
 change in one native Undo transaction and rereads the
-same scope to verify the result and preservation. [Snapshot contract](architecture/controller.md#one-complete-musical-snapshot) ·
-[Replacement contract](architecture/controller.md#replacement-ownership-and-failure)
+same scope to verify the result and preservation. [Snapshot contract](../crates/controller/ARCHITECTURE.md#one-complete-musical-snapshot) ·
+[Replacement contract](../crates/controller/ARCHITECTURE.md#replacement-ownership-and-failure)
 
 | Interface | What it exposes | Why it cannot serve as document access |
 | --- | --- | --- |
@@ -100,8 +100,8 @@ native objects on the document thread. The Rust service plans edits from
 snapshots and checks the result against the requested scope. Bitwig owns
 object identity, musical content, and Undo history. The cost of exact
 document access is qualifying the private mappings against the supported
-host build. [Host execution boundary](architecture/controller.md#native-host-execution) ·
-[Native session and verification](architecture/controller.md#wire-deployment-and-verification)
+host build. [Host execution boundary](../crates/controller/ARCHITECTURE.md#native-host-execution) ·
+[Native session and verification](../crates/controller/ARCHITECTURE.md#wire-deployment-and-verification)
 
 ## Cross-package boundaries
 
@@ -129,8 +129,8 @@ host build. [Host execution boundary](architecture/controller.md#native-host-exe
 ## Concepts and components
 
 - [Convert](architecture/convert.md) owns score interpretation,
-  rendition compilation, MIDI 2.0 validation, and notation reconstruction.
-- [Controller](architecture/controller.md) owns native state
+  rendition and capture compilation, MIDI 2.0 validation, and notation reconstruction.
+- [Controller](../crates/controller/ARCHITECTURE.md) owns native state
   observation, bounded musical mutations, and Bitwig capture and export.
   Its contract also governs execution in the Java adapter.
 - [Kontakt loader](architecture/kontakt-loader.md)

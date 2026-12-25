@@ -27,6 +27,10 @@ and audio for listening. A lost response requires fresh observation before
 another send. A bind conflict or absent OSC route needs a matching service
 configuration, not a second listener.
 
+For an audition, use the [audition flow](../../bitwig-compose/references/audition.md)
+to verify audio delivery and the requested listening or measurement result.
+Transport feedback establishes the playing state only.
+
 ## Direct actions
 
 | Intent | Target and action | Verify |

@@ -20,7 +20,8 @@ Resolve intended project + export purpose/range/owners
   -> export-audio start once; retain original operation
        pending -> export-audio status, same operation, fresh receipt filename
        failed/unknown -> inspect original status, native state and output; no replay
-       completed -> independently verify files -> return to caller
+       completed -> independently verify WAVs -> return evidence to caller
+            audition or acoustic check also requested -> continue through audition flow
 ```
 
 Resolve project instructions and confirm current project with `controller info`.
@@ -73,11 +74,19 @@ master and relevant groups/returns separately and do not double-count them.
 
 After native completion, independently inspect actual file headers, channels,
 sample rate, encoding, frame count/duration, signal/peak and tail behavior. Use
-the receipt's exact owner-to-file mapping. A file's presence or a completed task
-does not establish correct instrument sound. Sample-internal variation can make
+the receipt's exact owner-to-file mapping and the [WAV verification
+procedure](../bitwig-compose/references/render-verification.md#2-export-and-independently-verify-the-wav).
+Run Python checks with `uv run --with` and explicit dependencies. A file's
+presence or a completed task does not establish correct instrument sound.
+Sample-internal variation can make
 repeated renders differ; waveform byte identity is not an acceptance test. Silent
 parts may be musically correct; unexplained silence routes back to source/routing
 diagnosis.
+
+For requested acoustic verification or audition, continue through the
+[audition procedure](../bitwig-compose/references/audition.md) with the
+verified WAV, exact owner and range, and receipt. Report export only for an
+export-only request. A listening judgment requires delivery to a listener.
 
 Return filenames, options, range, completion/errors, measurement findings and
 limits to the caller. Do not claim an automatic tail, normalized output, MP3/

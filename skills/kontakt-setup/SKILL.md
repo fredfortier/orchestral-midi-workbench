@@ -40,6 +40,13 @@ relative path against that root for the loader; an absolute execution path is
 not another patch identity. Processing does not require rebinding an unchanged
 relative path.
 
+Require exact load and routing evidence for each requested patch. A named
+slot, Kontakt instance or audible signal does not verify the requested NKI.
+If the load fails or remains unknown after supported reconciliation, keep
+the assignment blocked. Do not dispatch notes to that receiver as a completed
+assignment, accept a substitute patch, change the musical encoding as a
+fallback, or bypass the integrated loader.
+
 ## Initialize dependencies and return
 
 Read [eligibility](references/eligibility.md). Missing initialization requires
@@ -80,6 +87,7 @@ for supporting project and focus actions.
 4. Process bindings serially. After an unknown/failure, query the original operation
    ID; never close, delete, recreate or replay its receiver to obtain apparent success.
    Retain actual load and closure results and independent native routing readback.
+   Follow [troubleshooting](#troubleshooting) when the operation or readback fails.
 
 After all assignments complete, independently read back the requested slots and
 routing. Do not require a whole-project capture, read the project once per track
@@ -104,3 +112,22 @@ initialization and its actual processing scope before it starts. Automatically
 retain wall-clock and monotonic start/end timing for each command, including
 failures, and total elapsed time; a speed requirement is measured acceptance, not a
 promise or a claim inferred from a later no-op rerun.
+
+## Troubleshooting
+
+1. Retain the original request ID, exact target and loader logs. Query its
+   status and read the current receiver. Distinguish refusal before dispatch,
+   completed insertion, NKI submission, visible rack result and closure.
+2. Use computer interaction when focus, window ownership, dialogs, missing
+   samples, or loaded rack identity need inspection. Bind the exact affected
+   window and match the native project, track and slot. Follow the
+   [Kontakt editor inspection procedure](../bitwig-explore/references/device-parameters.md#inspect-the-exact-kontakt-editor--observed-17-november-2026).
+   Restore editor visibility after inspection. Use the actual window evidence
+   before deciding whether the operation needs repair or reconciliation.
+3. If an exact NKI is visible, report that observation with the native route
+   and the original receipt status. If the original request proves no NKI
+   submission, use the documented one-use continuation. An uncertain submission
+   requires reconciliation of that receiver before resubmission.
+4. The requested assignment authorizes repair of any reproduced tooling defect that blocks it. Use the
+   [controller and host troubleshooting procedure](../bitwig-launcher/references/troubleshooting.md).
+   Verify the exact NKI through the integrated operation on the affected receiver and resume the remaining assignments.

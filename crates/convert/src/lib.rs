@@ -1,6 +1,7 @@
 //! Bidirectional score/performance conversion with explicit orchestral semantics.
 pub mod adapt;
 pub mod arrangement;
+pub mod arranger;
 pub mod ci;
 pub mod clip;
 pub mod extension;

@@ -17,9 +17,7 @@ pub enum Command {
         request: crate::selection::Request,
     },
     Capture {
-        path: Option<crate::project_address::Path>,
-        #[serde(rename = "includeInactive")]
-        include_inactive: bool,
+        request: crate::capture::Scope,
     },
     Mix {
         request: crate::mix::Request,
@@ -120,9 +118,7 @@ pub enum DocumentCommand {
         request: crate::selection::Request,
     },
     Capture {
-        path: Option<crate::project_address::Path>,
-        #[serde(rename = "includeInactive")]
-        include_inactive: bool,
+        request: crate::capture::Scope,
     },
     Mix {
         request: crate::mix::Request,
@@ -154,6 +150,10 @@ pub enum DocumentCommand {
 }
 
 impl Command {
+    pub(crate) const fn reads_content(&self) -> bool {
+        matches!(self, Self::Midi | Self::ReadClips { .. })
+    }
+
     #[must_use]
     pub fn mutates(&self) -> bool {
         !matches!(
@@ -225,14 +225,10 @@ impl Command {
                     request: request.clone(),
                 })
             }
-            Self::Capture {
-                path,
-                include_inactive,
-            } => {
-                path.iter().try_for_each(Path::validate)?;
+            Self::Capture { request } => {
+                request.validate()?;
                 Ok(DocumentCommand::Capture {
-                    path: path.clone(),
-                    include_inactive: *include_inactive,
+                    request: request.clone(),
                 })
             }
             Self::Info { path, parameters } => {

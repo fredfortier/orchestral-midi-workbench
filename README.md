@@ -44,7 +44,7 @@ below are the numbers shown in Bitwig.
 | **Track automation, channel 1** | Reserve channel **1** for shared MIDI Control Change (CC) automation. One curve per control can follow the phrase across articulation changes. For patches that support them, CC1 can crossfade sampled dynamic layers and CC11 can shape phrase level. |
 | **Kontakt input, channel 1** | Each receiving layer or slot has a **Channel Filter** that admits its assigned note channels and shared channel **1**. A **Channel Map** then remaps every admitted message to **1** before it reaches the Kontakt instance that hosts the articulation patch. |
 
-[Bitwig Channel Filter and Channel Map](https://www.bitwig.com/userguide/latest/midi/) · [Workbench receiver routing](docs/architecture/controller.md#integrated-instruments) · [Score realization](skills/score-realization/SKILL.md#orchestrated-realization) · [Dynamics and expression](skills/bitwig-edit/references/dynamics-and-expression.md#apply-the-distinction)
+[Bitwig Channel Filter and Channel Map](https://www.bitwig.com/userguide/latest/midi/) · [Workbench receiver routing](crates/controller/ARCHITECTURE.md#integrated-instruments) · [Score realization](skills/score-realization/SKILL.md#orchestrated-realization) · [Dynamics and expression](skills/bitwig-edit/references/dynamics-and-expression.md#apply-the-distinction)
 
 A **rendition plan** is a JSON file that assigns notes to MIDI 2.0 routes and binds each route to a Bitwig track, note channel, and instrument patch. Pass it to `convert` with `--rendition-plan` to opt into patch-bound routing. The same Note On then carries both the articulation attribute and the group and channel assigned by the plan. The companion records the Bitwig binding. In the violin example, a pizzicato note carries the pizzicato attribute and lands on Bitwig channel **2**, where the Shorts slot receives it. [Example rendition plan](crates/convert/examples/violin.rendition.json) · [Rendition inputs](skills/score-realization/references/conversion.md#rendition-inputs)
 
@@ -53,7 +53,7 @@ articulations back into MIDI 2.0 Note On attributes on the musical part. It
 records an ambiguous slot name as a performance remark. Once Bitwig can
 preserve and deliver these attributes to an instrument that supports the
 profile, that playback path can select articulations directly and dispense
-with Workbench's channel convention. [Capture and MIDI 2.0 export](docs/architecture/controller.md#self-contained-midi2-export)
+with Workbench's channel convention. [Capture and MIDI 2.0 export](crates/controller/ARCHITECTURE.md#self-contained-midi2-export)
 
 ## Work with an open Bitwig project
 

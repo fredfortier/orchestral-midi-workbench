@@ -244,10 +244,10 @@ Reveal and keyboard focus were outside this check.
 [^osc]: [Pinned DrivenByMoss reference](https://github.com/git-moss/DrivenByMoss-Documentation/blob/8aab247a5643082f9706b36c6fd091ab7125aae4/Generic-Tools-Protocols/Open-Sound-Control-(OSC).md).
     Both directions were checked, including transport, layout, track, launcher,
     browser, virtual MIDI, markers and configured actions.
-[^native]: [Native structure and selection](../docs/architecture/controller.md#paths-and-structural-reads)
+[^native]: [Native structure and selection](../crates/controller/ARCHITECTURE.md#paths-and-structural-reads)
     and the [navigation recipe](../skills/bitwig-explore/references/arranger-navigation.md).
 [^edit]: [Launcher and replacement recipes](../skills/bitwig-edit/references/common-edits.md)
     and [supported production operations](../skills/bitwig-compose/references/workflow-stories.md#route-by-outcome).
-[^setup]: [Integrated instrument contract](../docs/architecture/controller.md#integrated-instruments)
+[^setup]: [Integrated instrument contract](../crates/controller/ARCHITECTURE.md#integrated-instruments)
     and [assignment procedure](../skills/kontakt-setup/references/assignment.md).
 [^keyboard]: [Qualified keyboard workflow](../skills/bitwig-explore/references/keyboard-workflow.md).
